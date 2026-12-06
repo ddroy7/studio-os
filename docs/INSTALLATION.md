@@ -53,7 +53,7 @@ Run from `backend/` with the venv Python (`../.venv/bin/python -m app.server ...
 |---|---|---|
 | *(none)* | Acquire the single-instance lock, run migrations, serve | 0; **3** if another server holds the data folder |
 | `--port N` | Override the configured port for this run | |
-| `--version` | Print version (`0.1.0`) | 0 |
+| `--version` | Print version (e.g. `0.1.1`) | 0 |
 | `--migrate-only` | Migrate to the latest schema (verified pre-update backup if the schema changes), seed reference data, exit | 0 |
 | `--backup` | Create and verify a database backup, print `status: path sha256=...` | 0 ok/verified, 2 failed |
 | `--status` | Print JSON: version, data_dir, port, lan_enabled, running, pid, url | 0 running, 1 not running |
@@ -76,7 +76,7 @@ In demo mode the generated demo account passwords are written to `<data>/configu
 
 ## Upgrading
 
-Replace the code (or run the new installer), then run `--migrate-only` (the installer does this automatically) or simply start the server. If the existing database is at an older schema revision, a backup named `dsos-pre_update-<rev>-<timestamp>.sqlite3` is written to the backup folder and checked with `PRAGMA integrity_check` **before** Alembic upgrades; if the check fails the migration is aborted. At version 0.1.0 there is only one schema revision (`0001`), so the upgrade path has not yet been exercised with a real second revision.
+Replace the code (or run the new installer), then run `--migrate-only` (the installer does this automatically) or simply start the server. If the existing database is at an older schema revision, a backup named `dsos-pre_update-<rev>-<timestamp>.sqlite3` is written to the backup folder and checked with `PRAGMA integrity_check` **before** Alembic upgrades; if the check fails the migration is aborted. As of version 0.1.1 there is still only one schema revision (`0001`), so the upgrade path has not yet been exercised with a real second revision.
 
 ## Uninstalling a source install
 

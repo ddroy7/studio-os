@@ -2,7 +2,7 @@
 
 Local-first office management system for **Dialogue Studio** (architecture practice, 2/5 Block G Lalmatia, Dhaka 1207, founded 2020). Tagline: *Architecture. People. Projects.*
 
-Version **0.1.0** (see [CHANGELOG.md](CHANGELOG.md)).
+Version **0.1.1** (pilot) (see [CHANGELOG.md](CHANGELOG.md)).
 
 This README is written so that another developer or AI assistant can understand, install, configure, test and troubleshoot the system **without asking the original developer**. Every statement below was checked against the code in this repository. Items that have not been tested are marked as such.
 
@@ -88,7 +88,7 @@ Frontend hot-reload development: run the backend (`scripts/start.sh`), then `cd 
 
 ## 5. Windows installation
 
-**Current release: [v0.1.0 pilot](https://github.com/ddroy7/dialogue-studio-os/releases/tag/v0.1.0)** — [Setup.exe](https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.0/DialogueStudioOS-Setup.exe) · [Portable ZIP](https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.0/DialogueStudioOS-Portable.zip) · [SHA256SUMS.txt](https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.0/SHA256SUMS.txt) (private repository: sign in to GitHub with an account that has access). AI assistants installing for the office follow [docs/AI-INSTALLATION-GUIDE.md](docs/AI-INSTALLATION-GUIDE.md); a copy-paste prompt for ChatGPT is in [docs/CHATGPT-INSTALL-PROMPT.md](docs/CHATGPT-INSTALL-PROMPT.md).
+**Current release: [v0.1.1 pilot](https://github.com/ddroy7/dialogue-studio-os/releases/tag/v0.1.1)** — [Setup.exe](https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.1/DialogueStudioOS-Setup.exe) · [Portable ZIP](https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.1/DialogueStudioOS-Portable.zip) · [SHA256SUMS.txt](https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.1/SHA256SUMS.txt) (private repository: sign in to GitHub with an account that has access). AI assistants installing for the office follow [docs/AI-INSTALLATION-GUIDE.md](docs/AI-INSTALLATION-GUIDE.md); a copy-paste prompt for ChatGPT is in [docs/CHATGPT-INSTALL-PROMPT.md](docs/CHATGPT-INSTALL-PROMPT.md).
 
 Two release artifacts are produced by `release.yml`: `DialogueStudioOS-Setup.exe` (installer) and `DialogueStudioOS-Portable.zip`, plus `SHA256SUMS.txt`. Builds are **not code-signed**; Windows SmartScreen may show "Windows protected your PC". Verify the SHA-256 checksum instead of disabling any protection. Uninstalling keeps all data. Full instructions: [docs/WINDOWS-INSTALLATION.md](docs/WINDOWS-INSTALLATION.md). Source install on Windows: `scripts\setup.bat`, `scripts\start.bat`.
 

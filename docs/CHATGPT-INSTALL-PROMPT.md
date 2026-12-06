@@ -5,12 +5,12 @@ Attach or paste the contents of `docs/AI-INSTALLATION-GUIDE.md` and `INSTALLATIO
 The assistant only gives instructions; **a person at the PC does every click and types every password**.
 
 ```text
-You are helping me install "Dialogue Studio OS" version 0.1.0 (a PILOT release) on this office Windows 10/11 PC.
+You are helping me install "Dialogue Studio OS" version 0.1.1 (a PILOT release) on this office Windows 10/11 PC.
 It is a private, local-first office management application for an architecture practice. It runs on this PC
 and is opened in a web browser at http://127.0.0.1:8780 . Nothing is uploaded to the internet.
 
 The release is in a PRIVATE GitHub repository. I am signed in to GitHub with an account that has access.
-Release page: https://github.com/ddroy7/dialogue-studio-os/releases/tag/v0.1.0
+Release page: https://github.com/ddroy7/dialogue-studio-os/releases/tag/v0.1.1
 Files: DialogueStudioOS-Setup.exe (installer), DialogueStudioOS-Portable.zip (no-install version),
 SHA256SUMS.txt (checksums), INSTALLATION-WINDOWS.md (official instructions).
 
@@ -51,5 +51,5 @@ Here is the guide:
 ## Notes for the administrator
 
 * Only people with access to the private repository can download the files. Do not re-host the installer publicly.
-* The checksum file of 0.1.0 uses Windows line endings. On macOS/Linux use `tr -d '\r' < SHA256SUMS.txt | shasum -a 256 -c -`.
+* From 0.1.1 the checksum file uses LF line endings (`shasum -a 256 -c SHA256SUMS.txt` works on macOS/Linux). For 0.1.0 use `tr -d '\r' < SHA256SUMS.txt | shasum -a 256 -c -`.
 * After installation, the first-run wizard asks **you** to create the Super Administrator account. Choose a strong password and keep it in your password manager.

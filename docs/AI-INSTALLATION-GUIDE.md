@@ -6,12 +6,12 @@ A step-by-step checklist for an AI assistant (or any technician) installing Dial
 
 | | |
 |---|---|
-| Version | **0.1.0 — pilot release** (GitHub pre-release) |
-| Release page | https://github.com/ddroy7/dialogue-studio-os/releases/tag/v0.1.0 |
-| Installer | https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.0/DialogueStudioOS-Setup.exe |
-| Portable ZIP | https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.0/DialogueStudioOS-Portable.zip |
-| Checksums | https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.0/SHA256SUMS.txt |
-| Windows guide | https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.0/INSTALLATION-WINDOWS.md |
+| Version | **0.1.1 — pilot release** (GitHub pre-release; 0.1.0 remains available at `releases/tag/v0.1.0`) |
+| Release page | https://github.com/ddroy7/dialogue-studio-os/releases/tag/v0.1.1 |
+| Installer | https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.1/DialogueStudioOS-Setup.exe |
+| Portable ZIP | https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.1/DialogueStudioOS-Portable.zip |
+| Checksums | https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.1/SHA256SUMS.txt |
+| Windows guide | https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.1/INSTALLATION-WINDOWS.md |
 
 A ready-made prompt for ChatGPT or another assistant is in [CHATGPT-INSTALL-PROMPT.md](CHATGPT-INSTALL-PROMPT.md).
 
@@ -38,7 +38,7 @@ The repository is **private**. The links work only in a browser signed in to a G
 
 ### B. Verify the download
 
-- [ ] The admin, signed in to GitHub with access to the private repository, downloads `DialogueStudioOS-Setup.exe` and `SHA256SUMS.txt` from the [release page](https://github.com/ddroy7/dialogue-studio-os/releases/tag/v0.1.0) into `Downloads`.
+- [ ] The admin, signed in to GitHub with access to the private repository, downloads `DialogueStudioOS-Setup.exe` and `SHA256SUMS.txt` from the [release page](https://github.com/ddroy7/dialogue-studio-os/releases/tag/v0.1.1) into `Downloads`.
 - [ ] In PowerShell: `cd $HOME\Downloads; (Get-FileHash .\DialogueStudioOS-Setup.exe -Algorithm SHA256).Hash.ToLower()` and compare with the `DialogueStudioOS-Setup.exe` line in `SHA256SUMS.txt` (`Get-Content .\SHA256SUMS.txt`). **Stop if they differ.**
 - [ ] Tell the admin the build is unsigned and SmartScreen may warn; the admin decides whether to choose *More info → Run anyway*.
 
@@ -48,7 +48,7 @@ The repository is **private**. The links work only in a browser signed in to a G
 - [ ] Leave *Allow office-network access* **unchecked** unless the admin has already decided on LAN use.
 - [ ] *Start with Windows*: only if the admin wants it on this PC.
 - [ ] Let the installer finish the "Preparing the database" step.
-- [ ] Confirm: `"C:\Program Files\DialogueStudioOS\DialogueStudioOS-Server.exe" --version` prints `0.1.0`.
+- [ ] Confirm: `"C:\Program Files\DialogueStudioOS\DialogueStudioOS-Server.exe" --version` prints `0.1.1`.
 
 (Source install instead: [INSTALLATION.md](INSTALLATION.md).)
 

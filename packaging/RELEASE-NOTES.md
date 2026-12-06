@@ -2,6 +2,10 @@
 
 **Pilot release for evaluation on one office Windows PC.** Not yet recommended as the only system of record. Keep existing project folders and processes running in parallel during the pilot.
 
+## What's new in 0.1.1
+
+Interface refinement only — no database schema change and no change to permissions or approval rules. Upgrading from 0.1.0 keeps all data (run the new installer; it migrates with a verified backup if ever needed). Highlights: clearer typography and sentence-case labels, status shown with text + icon, Comfortable/Compact density, regrouped collapsible sidebar with counters, clickable dashboard cards, calendar month/week/agenda, grouped project workspace tabs, timeline zoom, safer Kanban, searchable form pickers with inline validation, Windows-style File Explorer, and Messenger improvements. Full list: `CHANGELOG.md`.
+
 ## Downloads
 
 | File | Use |
