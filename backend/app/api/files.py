@@ -7,7 +7,7 @@ from datetime import date, datetime
 
 from fastapi import APIRouter, File, Form, UploadFile
 from fastapi.responses import FileResponse
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 
 from ..config import get_settings
 from ..models import (AccessRequest, FileAccessLog, FileComment, FileFavorite, FilePermission, FileRecord, FileScanJob,
@@ -108,6 +108,15 @@ def update_root(rid: int, body: RootIn, p: Principal = Depends(require("storage.
 def remove_root(rid: int, p: Principal = Depends(require("storage.manage")), db: Session = Depends(get_db)):
     """Removes the *index* for this location. Files on disk are never touched."""
     r = get_or_404(db, StorageRoot, rid, "Storage location")
+    from ..models import MessageAttachment, TaskAttachment, TransferAttachment
+
+    ids = select(FileRecord.id).where(FileRecord.storage_root_id == rid)
+    linked = sum(db.execute(select(func.count()).select_from(m).where(m.file_id.in_(ids))).scalar() or 0
+                 for m in (TaskAttachment, TransferAttachment, MessageAttachment, FileVersion, FileComment))
+    if linked:
+        # removing the index would cascade-delete task/transfer/message links, versions and comments
+        raise HTTPException(409, f"{linked} task, transfer, message, version or comment records refer to files in this "
+                                 "location. Turn monitoring off instead to keep that history.")
     db.delete(r)
     audit(db, p.id, "storage.remove", "storage_root", rid, f"Unregistered {r.path} (files on disk untouched)")
     db.commit()

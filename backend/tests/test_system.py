@@ -307,3 +307,37 @@ def test_server_binds_localhost_by_default(env):
 
     assert get_settings().bind_host == "127.0.0.1"
     assert env.admin.post("/settings/network", {"lan_enabled": True}).status_code in (400, 422)  # needs explicit confirmation
+
+
+def test_dashboard_never_lists_unauthorized_file_names(env):
+    _register(env)
+    rec, pw = create_employee(env.admin, "Dashboard PM", "dash.pm", role="project_manager")
+    pm = Api(env.app, "dash.pm", pw)
+    r = pm.get("/dashboard/admin")
+    assert r.status_code == 200
+    assert "Fee_Notes_CONFIDENTIAL" not in r.text and "Client_Brief" not in r.text
+
+
+def test_storage_removal_refused_when_history_depends_on_it(env):
+    a = env.admin
+    rid = _register(env)
+    f = _find(env, "Survey_Points.csv")[0]
+    a.ok("post", f"/files/{f['id']}/comments", {"body": "keep this history"})
+    assert a.delete(f"/storage/roots/{rid}").status_code == 409
+    assert _find(env, "Survey_Points.csv")
+
+
+def test_lan_requires_confirmation_in_setup(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from conftest import _fresh_app
+
+    (tmp_path / "d").mkdir()
+    app = _fresh_app(tmp_path / "d")
+    with TestClient(app, base_url="http://127.0.0.1:8780") as c:
+        body = {"install_mode": "server", "admin": {"full_name": "X Admin", "username": "x.admin", "password": strong_password()},
+                "lan_enabled": True}
+        assert c.post("/api/setup/complete", json=body).status_code == 422
+    from app import db
+
+    db.reset_engine()

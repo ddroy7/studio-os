@@ -34,7 +34,7 @@ It is **not** a cloud service. It never sends email, never uploads data anywhere
 | Backend | Python 3.11+ (CI uses 3.12), FastAPI, Uvicorn, SQLAlchemy 2, Alembic, argon2-cffi, watchdog, openpyxl, fpdf2, Pillow, tzdata (`backend/requirements.txt`) |
 | Database | SQLite in WAL mode with foreign keys on; FTS5 virtual table `search_index` |
 | Frontend | React 19, React Router 7, TanStack Query 5, Tailwind CSS 4, Vite 8, TypeScript (`frontend/package.json`) |
-| Tests | pytest + FastAPI TestClient (backend), Vitest (frontend unit), Playwright config present (`frontend/playwright.config.ts`) |
+| Tests | pytest + FastAPI TestClient (backend), Vitest (frontend unit), Playwright (end-to-end, `frontend/tests/e2e/`) |
 | Packaging | PyInstaller (one-folder build, two executables), Inno Setup 6 installer, portable ZIP, `SHA256SUMS.txt` |
 | CI | GitHub Actions: `.github/workflows/ci.yml` (tests on Linux/Windows/macOS), `release.yml` (Windows build + install test) |
 
@@ -140,7 +140,11 @@ cd backend && ../.venv/bin/python -m pip install -r requirements-dev.txt && ../.
 cd frontend && npm run typecheck && npm test
 ```
 
-Every backend test builds its own temporary data folder and a copy of `demo-storage/`; real office data is never touched. Test files: `test_workflow.py` (scenarios 1–22 and 30, in order), `test_system.py` (scenarios 23–29 plus security regressions), `test_demo.py`. Results of the latest run are recorded by the project lead in `docs/TEST-REPORT.md`. The Playwright config exists but `frontend/tests/e2e/` currently contains no tests.
+Every backend test builds its own temporary data folder and a copy of `demo-storage/`; real office data is never touched. Test files: `test_workflow.py` (scenarios 1–22 and 30, in order), `test_system.py` (scenarios 23–29 plus security regressions), `test_demo.py`.
+
+End-to-end (Chromium, Playwright): `cd frontend && npx playwright install chromium && npm run e2e`. The config starts its own server on port 8791 with a brand-new temporary data folder (`frontend/tests/e2e/office.spec.ts`: setup wizard, employee creation, forced password change, sign-out, wrong password).
+
+Results of the latest run are recorded in [docs/TEST-REPORT.md](docs/TEST-REPORT.md).
 
 ## 9. Common problems
 

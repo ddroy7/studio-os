@@ -88,6 +88,7 @@ class SetupIn(In):
     backup_dir: str = ""
     project_folders: list[str] = []
     lan_enabled: bool = False
+    lan_confirmed: bool = False  # explicit acknowledgement that this is a private office network
 
 
 @router.post("/setup/complete")
@@ -114,6 +115,8 @@ def setup_complete(body: SetupIn, request: Request, response: Response, db: Sess
     if body.backup_dir:
         os.makedirs(body.backup_dir, exist_ok=True)
         s.file.backup_dir = body.backup_dir
+    if body.lan_enabled and not body.lan_confirmed:
+        raise HTTPException(422, "Confirm that this server is on a private office network before enabling LAN access")
     s.file.lan_enabled = bool(body.lan_enabled)
     s.save()
 

@@ -504,14 +504,14 @@ def approve_transmittal(tid: int, p: Principal = Depends(current_principal), db:
             if f:
                 v = make_snapshot(db, f, p.id, doc.revision, f"Transmittal {t.number}")
                 doc.snapshot_version_id = v.id
-            if doc.drawing_id:
-                dr = db.get(Drawing, doc.drawing_id)
-                if dr:
-                    dr.status, dr.issue_date, dr.issue_purpose = "issued", t.issue_date, t.purpose
-                    db.add(DrawingRevision(drawing_id=dr.id, revision=doc.revision or dr.current_revision, status="issued",
-                                           file_id=doc.file_id, file_version_id=doc.snapshot_version_id,
-                                           sha256=v.sha256 if v else "", issue_purpose=t.purpose,
-                                           note=f"Issued via {t.number}", user_id=p.id))
+        if doc.drawing_id:
+            dr = db.get(Drawing, doc.drawing_id)
+            if dr:
+                dr.status, dr.issue_date, dr.issue_purpose = "issued", t.issue_date, t.purpose
+                db.add(DrawingRevision(drawing_id=dr.id, revision=doc.revision or dr.current_revision, status="issued",
+                                       file_id=doc.file_id, file_version_id=doc.snapshot_version_id,
+                                       sha256=v.sha256 if v else "", issue_purpose=t.purpose,
+                                       note=f"Issued via {t.number}", user_id=p.id))
     t.status, t.approved_by, t.approved_at = "approved", p.id, utcnow()
     audit(db, p.id, "transmittal.approve", "transmittal", tid, f"{t.number} approved; snapshots frozen", project_id=t.project_id)
     db.commit()
@@ -558,6 +558,12 @@ def transmittal_zip(tid: int, p: Principal = Depends(current_principal), db: Ses
         raise HTTPException(409, "ZIP export is available after approval")
     from ..reports.pdf import transmittal_pdf as render
 
+    fa = FileAccess(db, p)
+    if not p.has("transmittals.approve"):
+        for doc in db.execute(select(TransmittalDocument).where(TransmittalDocument.transmittal_id == tid)).scalars():
+            f = db.get(FileRecord, doc.file_id) if doc.file_id else None
+            if f and not fa.can(f, "download"):
+                raise HTTPException(403, "You are not allowed to download every document in this transmittal")
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr(f"{t.number}.pdf", render(db, t))

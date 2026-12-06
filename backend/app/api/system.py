@@ -180,7 +180,8 @@ def logo(db: Session = Depends(get_db)):
     if brand.get("logo_path"):
         p = s.data_dir / "configuration" / brand["logo_path"]
         if p.exists():
-            return Response(p.read_bytes(), media_type="image/png" if p.suffix == ".png" else "image/jpeg")
+            return Response(p.read_bytes(), media_type={".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml"}.get(p.suffix.lower(), "image/jpeg"),
+                            headers={"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'"})
     raise HTTPException(404, "No logo configured")
 
 
@@ -255,7 +256,7 @@ def remove_demo(body: RemoveDemoIn, request: Request, p: Principal = Depends(req
         raise HTTPException(422, "Type REMOVE DEMO DATA to confirm")
     from ..services.demo import remove_demo_data
 
-    rec = bk.create_backup(db, "pre_restore", p.id)
+    rec = bk.create_backup(db, "pre_demo_removal", p.id)
     db.commit()
     res = remove_demo_data(db, keep_user_id=p.id)
     audit(db, p.id, "demo.remove", "system", None, f"Demo data removed: {res}. Backup {rec.path}", ip=client_ip(request))

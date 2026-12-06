@@ -70,11 +70,15 @@ def admin_dashboard(project_id: int | None = None, p: Principal = Depends(requir
         pq = pq.where(Project.id.in_(vis or {-1}))
     by_status = dict(db.execute(pq.group_by(Project.status)).all())
     tq = select(func.count(Task.id))
+    if vis is not None:
+        tq = tq.where(Task.project_id.in_(vis or {-1}))
     if project_id:
         tq = tq.where(Task.project_id == project_id)
     overdue = db.execute(tq.where(Task.status.in_(OPEN), Task.deadline < today)).scalar()
     awaiting = db.execute(tq.where(Task.status == "submitted")).scalar()
     upcoming_q = select(Task).where(Task.status.in_(OPEN), Task.deadline.between(today, today + timedelta(days=7)))
+    if vis is not None:
+        upcoming_q = upcoming_q.where(Task.project_id.in_(vis or {-1}))
     if project_id:
         upcoming_q = upcoming_q.where(Task.project_id == project_id)
     upcoming = [{"id": t.id, "title": t.title, "deadline": t.deadline.isoformat(), "project_id": t.project_id,
@@ -86,10 +90,15 @@ def admin_dashboard(project_id: int | None = None, p: Principal = Depends(requir
                               TransferRecipient.acknowledged_at.is_(None), TransferRecipient.kind == "to")).scalar()
     pending_drawings = db.execute(select(func.count(Drawing.id)).where(Drawing.status == "under_review")).scalar()
     pending_transmittals = db.execute(select(func.count(Transmittal.id)).where(Transmittal.status == "pending_approval")).scalar()
-    recent_files = [{"id": f.id, "name": f.name, "change": f.last_change, "at": (f.modified_fs or f.discovered_at).isoformat() + "Z",
-                     "project_id": f.project_id}
-                    for f in db.execute(select(FileRecord).where(FileRecord.is_dir.is_(False))
-                                        .order_by(FileRecord.last_seen_at.desc(), FileRecord.modified_fs.desc()).limit(10)).scalars()]
+    fa_dash = FileAccess(db, p)
+    recent_files = []
+    for f in db.execute(select(FileRecord).where(FileRecord.is_dir.is_(False), FileRecord.status != "missing")
+                        .order_by(FileRecord.last_seen_at.desc(), FileRecord.modified_fs.desc()).limit(300)).scalars():
+        if fa_dash.can(f, "view"):  # never list file names the viewer is not allowed to see
+            recent_files.append({"id": f.id, "name": f.name, "change": f.last_change,
+                                 "at": (f.modified_fs or f.discovered_at).isoformat() + "Z", "project_id": f.project_id})
+            if len(recent_files) == 10:
+                break
     meetings = db.execute(select(Meeting).where(Meeting.starts_at >= now, Meeting.starts_at <= now + timedelta(days=14))
                           .order_by(Meeting.starts_at)).scalars().all()
     projq = select(Project).where(Project.status.in_(["active", "on_hold", "proposal"]))

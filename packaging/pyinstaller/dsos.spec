@@ -1,5 +1,5 @@
 # PyInstaller spec — builds two executables in one folder (onedir):
-#   DialogueStudioOS-Server.exe  (FastAPI server, no console window on Windows)
+#   DialogueStudioOS-Server.exe  (FastAPI server; console build, started hidden by the launcher)
 #   DialogueStudioOS.exe         (control panel / tray launcher)
 # Build:  pyinstaller packaging/pyinstaller/dsos.spec --noconfirm   (run from the repository root,
 #         after `npm run build` in frontend/ so frontend/dist exists)

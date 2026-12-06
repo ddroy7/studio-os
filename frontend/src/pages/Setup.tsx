@@ -31,7 +31,7 @@ export default function Setup() {
     try {
       const r = await api("/setup/complete", { method: "POST", body: {
         install_mode: mode, admin: { full_name: admin.full_name, username: admin.username, password: admin.password },
-        backup_dir: backupDir, project_folders: folders.filter((f) => f.trim()), lan_enabled: lan } });
+        backup_dir: backupDir, project_folders: folders.filter((f) => f.trim()), lan_enabled: lan, lan_confirmed: lan && lanConfirm } });
       setResult(r);
       setStep(6);
     } catch (e) {

@@ -99,16 +99,23 @@ def _status(s) -> int:
     import json
     import urllib.request
 
-    url = f"http://127.0.0.1:{s.file.port}/api/health"
+    scheme = "https" if (s.file.tls_cert and s.file.tls_key) else "http"
+    url = f"{scheme}://127.0.0.1:{s.file.port}/api/health"
     running = False
+    ctx = None
+    if scheme == "https":
+        import ssl
+
+        ctx = ssl.create_default_context()
+        ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE  # local self-check against our own server only
     try:
-        with urllib.request.urlopen(url, timeout=2) as r:  # noqa: S310 - localhost only
+        with urllib.request.urlopen(url, timeout=2, context=ctx) as r:  # noqa: S310 - localhost only
             running = json.load(r).get("status") == "ok"
     except Exception:
         pass
     print(json.dumps({"version": APP_VERSION, "data_dir": str(s.data_dir), "port": s.file.port,
                       "lan_enabled": s.file.lan_enabled, "running": running, "pid": server_pid(s) if running else None,
-                      "url": f"http://127.0.0.1:{s.file.port}"}, indent=2))
+                      "url": f"{scheme}://127.0.0.1:{s.file.port}"}, indent=2))
     return 0 if running else 1
 
 

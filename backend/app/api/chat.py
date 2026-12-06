@@ -331,7 +331,7 @@ async def ws_endpoint(ws: WebSocket):
         p = resolve_session(db, ws.cookies.get(SESSION_COOKIE))
     finally:
         db.close()
-    if p is None:
+    if p is None or p.user.must_change_password:
         await ws.close(code=4401)
         return
     await ws.accept()

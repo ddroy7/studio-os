@@ -88,4 +88,3 @@ Original project folders were never modified. Delete the data folder manually on
 | Two PCs both run the server against the same data folder | Prevented: the second one exits because of `server.lock`. |
 | Stop from the control panel | Uses `taskkill /F` (forced). SQLite in WAL mode tolerates this, but stop when nobody is saving. |
 | Other PCs cannot connect | See [LAN-DEPLOYMENT.md](LAN-DEPLOYMENT.md). |
-| Server started from the installer's final page runs as administrator | The post-install launch inherits the installer's elevated rights. Close it and start the control panel normally (Start menu) for routine use. |

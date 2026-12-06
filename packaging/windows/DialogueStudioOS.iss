@@ -70,7 +70,7 @@ Name: "{commonstartup}\{#AppName} Server"; Filename: "{app}\DialogueStudioOS.exe
 ; Migrate (takes a verified pre-update backup automatically when the schema changes). Never resets data.
 Filename: "{app}\DialogueStudioOS-Server.exe"; Parameters: "--migrate-only"; StatusMsg: "Preparing the database (existing data is preserved)..."; Flags: runhidden waituntilterminated
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Dialogue Studio OS"" dir=in action=allow protocol=TCP localport={#Port} profile=private"; Flags: runhidden; Tasks: firewall
-Filename: "{app}\DialogueStudioOS.exe"; Parameters: "--start --open"; Description: "Start Dialogue Studio OS now"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\DialogueStudioOS.exe"; Parameters: "--start --open"; Description: "Start Dialogue Studio OS now"; Flags: postinstall nowait skipifsilent runasoriginaluser
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/IM DialogueStudioOS-Server.exe /F"; Flags: runhidden; RunOnceId: "StopServer"
