@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   Dialogue Studio OS design tokens.
+   Branding verification is pending (see docs/BRAND-GUIDELINES.md), so
+   the interface uses a neutral black-and-white architectural palette.
+   Brand colours set in Settings override --ds-primary / --ds-accent.
+   ------------------------------------------------------------------ */
+:root {
+  --ds-bg: #ffffff;
+  --ds-surface: #f5f5f4;
+  --ds-surface-2: #eeeeec;
+  --ds-border: #dcdcd8;
+  --ds-border-strong: #b9b9b4;
+  --ds-text: #1f1f1f;
+  --ds-muted: #6b6b66;
+  --ds-primary: #1f1f1f;
+  --ds-primary-text: #ffffff;
+  --ds-accent: #5a5a5a;
+  --ds-danger: #a1271b;
+  --ds-warn: #8a5a00;
+  --ds-ok: #2f6b3a;
+  --ds-info: #2b4f7a;
+  --ds-radius: 2px;
+  --ds-font: "Inter", "Segoe UI", "Helvetica Neue", Arial, "Noto Sans Bengali", "Nirmala UI", sans-serif;
+  --ds-mono: "JetBrains Mono", "Cascadia Mono", Consolas, "SF Mono", monospace;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --ds-bg: #141414;
+  --ds-surface: #1c1c1c;
+  --ds-surface-2: #242424;
+  --ds-border: #333331;
+  --ds-border-strong: #4a4a47;
+  --ds-text: #e9e9e6;
+  --ds-muted: #9a9a94;
+  --ds-primary: #e9e9e6;
+  --ds-primary-text: #141414;
+  --ds-accent: #b5b5ae;
+  --ds-danger: #e0695d;
+  --ds-warn: #d6a43d;
+  --ds-ok: #7cbf88;
+  --ds-info: #7fa7d6;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--ds-bg);
+  --color-surface: var(--ds-surface);
+  --color-surface-2: var(--ds-surface-2);
+  --color-line: var(--ds-border);
+  --color-line-strong: var(--ds-border-strong);
+  --color-ink: var(--ds-text);
+  --color-muted: var(--ds-muted);
+  --color-primary: var(--ds-primary);
+  --color-on-primary: var(--ds-primary-text);
+  --color-accent: var(--ds-accent);
+  --color-danger: var(--ds-danger);
+  --color-warn: var(--ds-warn);
+  --color-ok: var(--ds-ok);
+  --color-info: var(--ds-info);
+  --font-sans: var(--ds-font);
+  --font-mono: var(--ds-mono);
+  --radius-sm: var(--ds-radius);
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--ds-bg);
+  color: var(--ds-text);
+  font-family: var(--ds-font);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+* { border-color: var(--ds-border); }
+a { color: inherit; }
+::selection { background: var(--ds-text); color: var(--ds-bg); }
+.label-caps { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ds-muted); font-weight: 600; }
+.num { font-variant-numeric: tabular-nums; }
+table.ds { width: 100%; border-collapse: collapse; }
+table.ds th { text-align: left; font-weight: 600; font-size: 11px; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--ds-muted); border-bottom: 1px solid var(--ds-border-strong); padding: 6px 8px; white-space: nowrap; user-select: none; }
+table.ds td { border-bottom: 1px solid var(--ds-border); padding: 6px 8px; vertical-align: top; }
+table.ds tr:hover td { background: var(--ds-surface); }
+input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ds-text); outline-offset: 1px; }

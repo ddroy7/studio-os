@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter
+from pydantic import BaseModel
 from sqlalchemy import func, or_, select
 
 from ..models import (AccessRequest, Attendance, AttendanceCorrection, AuditLog, Drawing, Employee, FileRecord,
@@ -235,11 +236,15 @@ def notifications(unread_only: bool = False, p: Principal = Depends(current_prin
     return {"items": rows, "unread": unread}
 
 
+class ReadIn(BaseModel):
+    ids: list[int] = []
+
+
 @router.post("/notifications/read")
-def mark_notifications(ids: list[int] | None = None, p: Principal = Depends(current_principal), db: Session = Depends(get_db)):
+def mark_notifications(body: ReadIn, p: Principal = Depends(current_principal), db: Session = Depends(get_db)):
     q = db.query(Notification).filter(Notification.user_id == p.id, Notification.read_at.is_(None))
-    if ids:
-        q = q.filter(Notification.id.in_(ids))
+    if body.ids:
+        q = q.filter(Notification.id.in_(body.ids))
     n = q.update({Notification.read_at: utcnow()}, synchronize_session=False)
     db.commit()
     return {"updated": n}
