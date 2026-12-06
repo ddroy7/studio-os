@@ -1,15 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { LayoutGrid, Plus, Table2 } from "lucide-react";
+import { AlertTriangle, Building2, CalendarDays, FolderKanban, LayoutGrid, Plus, Table2, User } from "lucide-react";
 import { get, post, qs } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 import {
-  Badge, Button, DataTable, Empty, ErrorBox, Field, Input, Modal, Page, PageHeader, Progress, Select, Spinner, Status, Textarea,
-  fmtDate, titleCase, type Column,
+  Button, Checkbox, DataTable, Empty, ErrorBox, Field, Input, Modal, Page, PageHeader, Progress, Segmented, Select, Spinner, Status,
+  Textarea, cx, fmtDate, sentence, todayISO, type Column,
 } from "../components/ui";
 import { UserSelect } from "../components/pickers";
 import { OriginBadge, useAct, useMetaLists } from "./project/shared";
+
+const VIEW_KEY = "ds.projects.view";
+type View = "table" | "grid";
+const CLOSED = ["completed", "archived", "cancelled"];
+/** A project is late when its target date has passed and it is still open. */
+const isLate = (p: any, today: string) => !!p.target_date && p.target_date < today && !CLOSED.includes(p.status);
+/** Up to two letters from the project name for the neutral placeholder tile (no images are invented). */
+const initials = (name?: string) => (name ?? "").split(/[\s\-–]+/).filter((w) => /^[A-Za-z0-9]/.test(w)).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "—";
 
 export default function Projects() {
   const { has } = useAuth();
@@ -17,7 +25,9 @@ export default function Projects() {
   const [sp, setSp] = useSearchParams();
   const { projectTypes, projectStatuses } = useMetaLists();
   const [f, setF] = useState({ status: "", project_type: "", client: "", manager: "", q: "", mine: false });
-  const [view, setView] = useState<"table" | "grid">("table");
+  const [view, setViewState] = useState<View>(() => (localStorage.getItem(VIEW_KEY) === "grid" ? "grid" : "table"));
+  const setView = (v: View) => { setViewState(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* storage unavailable */ } };
+  const today = todayISO();
   const { data = [], isLoading, error } = useQuery({
     queryKey: ["projects", f.status, f.project_type, f.mine],
     queryFn: () => get<any[]>(`/projects${qs({ status: f.status, project_type: f.project_type, mine: f.mine })}`),
@@ -26,85 +36,123 @@ export default function Projects() {
   const managers = useMemo(() => {
     const m = new Map<number, string>();
     data.forEach((p) => p.manager && m.set(p.manager.id, p.manager.name));
-    return [...m].map(([value, label]) => ({ value, label }));
+    return [...m].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
   }, [data]);
   const rows = data.filter((p) => (!f.client || p.client_name === f.client) && (!f.manager || String(p.manager?.id) === f.manager)
     && (!f.q || `${p.code} ${p.name} ${p.location} ${p.client_name} ${(p.aliases ?? []).join(" ")}`.toLowerCase().includes(f.q.toLowerCase())));
+  const filtered = !!(f.status || f.project_type || f.client || f.manager || f.q || f.mine);
 
   const cols: Column<any>[] = [
-    { key: "code", label: "Code", width: "120px", render: (p) => <span className="font-mono text-[12px]">{p.code}</span> },
+    { key: "code", label: "Code", width: "128px", render: (p) => <span className="font-mono text-[12.5px] whitespace-nowrap">{p.code}</span> },
     { key: "name", label: "Project", render: (p) => (
-      <div><Link to={`/projects/${p.id}`} className="font-medium hover:underline" onClick={(e) => e.stopPropagation()}>{p.name}</Link>
-        <span className="ml-1.5"><OriginBadge origin={p.data_origin} source={p.source} /></span>
-        {p.location && <div className="text-[11px] text-muted">{p.location}</div>}</div>) },
-    { key: "client_name", label: "Client", render: (p) => p.client_name || "—" },
-    { key: "project_type", label: "Type", render: (p) => titleCase(p.project_type) },
-    { key: "manager", label: "Manager", sort: (p) => p.manager?.name ?? "", render: (p) => p.manager?.name ?? "—" },
-    { key: "current_phase", label: "Phase", render: (p) => p.current_phase || "—" },
-    { key: "progress", label: "Progress", width: "120px", render: (p) => (
-      <div className="flex items-center gap-1.5"><Progress value={p.progress} /><span className="text-[11px] num text-muted w-8 text-right">{p.progress}%</span></div>) },
-    { key: "open_tasks", label: "Open / overdue", className: "num", render: (p) => (
-      <span>{p.open_tasks}{p.overdue_tasks > 0 && <span className="text-danger"> / {p.overdue_tasks}</span>}</span>) },
-    { key: "target_date", label: "Target", render: (p) => fmtDate(p.target_date) },
+      <div className="min-w-[180px]">
+        <span className="inline-flex items-center gap-1.5 flex-wrap">
+          <Link to={`/projects/${p.id}`} className="font-medium hover:underline" onClick={(e) => e.stopPropagation()}>{p.name}</Link>
+          <OriginBadge origin={p.data_origin} source={p.source} />
+        </span>
+        <div className="text-[12.5px] text-muted">{[sentence(p.project_type), p.location].filter(Boolean).join(" · ")}</div>
+      </div>) },
+    { key: "client_name", label: "Client", render: (p) => p.client_name ? <span className="block min-w-[120px]">{p.client_name}</span> : <span className="text-muted">—</span> },
+    { key: "current_phase", label: "Phase", render: (p) => p.current_phase || <span className="text-muted">—</span> },
     { key: "status", label: "Status", render: (p) => <Status value={p.status} /> },
+    { key: "progress", label: "Progress", width: "140px", align: "right", render: (p) => (
+      <Progress value={p.progress} showValue tone="auto" overdue={isLate(p, today)} label={`Progress of ${p.name}`} className="min-w-[100px]" />) },
+    { key: "open_tasks", label: "Open tasks", align: "right", width: "96px", render: (p) => (
+      <span className="whitespace-nowrap">{p.open_tasks}
+        {p.overdue_tasks > 0 && <span className="text-danger block text-[12px]">{p.overdue_tasks} overdue</span>}</span>) },
+    { key: "target_date", label: "Target date", align: "right", width: "130px", render: (p) => isLate(p, today)
+      ? <span className="text-danger whitespace-nowrap inline-flex flex-col items-end"><span>{fmtDate(p.target_date)}</span>
+          <span className="text-[12px] inline-flex items-center gap-1"><AlertTriangle size={12} aria-hidden />Past target</span></span>
+      : <span className="whitespace-nowrap">{fmtDate(p.target_date)}</span> },
+    { key: "manager", label: "Manager", sort: (p) => p.manager?.name ?? "", render: (p) => p.manager?.name ? <span className="block min-w-[120px]">{p.manager.name}</span> : <span className="text-muted">—</span> },
   ];
 
   const closeNew = () => { sp.delete("new"); setSp(sp, { replace: true }); };
+  const clearFilters = () => setF({ status: "", project_type: "", client: "", manager: "", q: "", mine: false });
+  const emptyMsg = filtered ? "No projects match these filters." : "No projects yet.";
 
   return (
     <>
-      <PageHeader title="Projects" subtitle={`${rows.length} of ${data.length} projects`}
+      <PageHeader title="Projects" subtitle={isLoading ? "Loading…" : filtered ? `${rows.length} of ${data.length} projects` : `${data.length} projects`}
         actions={<>
-          <div className="flex border border-line-strong rounded-sm" role="group" aria-label="View">
-            <Button className="border-0" variant={view === "table" ? "primary" : "ghost"} icon={<Table2 size={14} />} onClick={() => setView("table")}>Table</Button>
-            <Button className="border-0" variant={view === "grid" ? "primary" : "ghost"} icon={<LayoutGrid size={14} />} onClick={() => setView("grid")}>Grid</Button>
-          </div>
-          {has("projects.create") && <Button variant="primary" icon={<Plus size={14} />} onClick={() => setSp({ new: "1" })}>New project</Button>}
+          <Segmented<View> ariaLabel="Project view" value={view} onChange={setView} options={[
+            { key: "table", label: "Table", icon: <Table2 size={14} aria-hidden /> },
+            { key: "grid", label: "Grid", icon: <LayoutGrid size={14} aria-hidden /> },
+          ]} />
+          {has("projects.create") && <Button variant="primary" icon={<Plus size={15} />} onClick={() => setSp({ new: "1" })}>New project</Button>}
         </>} />
       <Page>
-        <div className="flex flex-wrap gap-2 items-end">
-          <Field label="Search" className="w-60"><Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Code, name, location, alias…" /></Field>
-          <Field label="Status" className="w-36"><Select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })} options={projectStatuses} placeholder="Any" /></Field>
-          <Field label="Type" className="w-40"><Select value={f.project_type} onChange={(e) => setF({ ...f, project_type: e.target.value })} options={projectTypes} placeholder="Any" /></Field>
-          <Field label="Client" className="w-48"><Select value={f.client} onChange={(e) => setF({ ...f, client: e.target.value })} options={clients.map((c) => ({ value: c, label: c }))} placeholder="Any" /></Field>
-          <Field label="Manager" className="w-44"><Select value={f.manager} onChange={(e) => setF({ ...f, manager: e.target.value })} options={managers} placeholder="Any" /></Field>
-          <label className="inline-flex items-center gap-2 h-8 text-[12.5px]">
-            <input type="checkbox" checked={f.mine} onChange={(e) => setF({ ...f, mine: e.target.checked })} className="accent-[var(--ds-text)]" /> My projects only
-          </label>
+        <div className="grid gap-3 items-end grid-cols-2 md:grid-cols-3 xl:grid-cols-[minmax(220px,1.4fr)_repeat(4,minmax(140px,1fr))_auto]">
+          <Field label="Search" className="col-span-2 md:col-span-1">
+            <Input type="search" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Code, name, location, alias…" />
+          </Field>
+          <Field label="Status"><Select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })} options={projectStatuses} placeholder="Any status" /></Field>
+          <Field label="Type"><Select value={f.project_type} onChange={(e) => setF({ ...f, project_type: e.target.value })} options={projectTypes} placeholder="Any type" /></Field>
+          <Field label="Client"><Select value={f.client} onChange={(e) => setF({ ...f, client: e.target.value })} options={clients.map((c) => ({ value: c, label: c }))} placeholder="Any client" /></Field>
+          <Field label="Manager"><Select value={f.manager} onChange={(e) => setF({ ...f, manager: e.target.value })} options={managers} placeholder="Any manager" /></Field>
+          <div className="h-9 flex items-center gap-3 whitespace-nowrap">
+            <Checkbox label="My projects only" checked={f.mine} onChange={(v) => setF({ ...f, mine: v })} />
+            {filtered && <Button variant="ghost" onClick={clearFilters}>Clear filters</Button>}
+          </div>
         </div>
         <ErrorBox error={error} />
-        {isLoading ? <Spinner /> : view === "table" ? (
-          <DataTable rows={rows} columns={cols} filter={false} onRowClick={(p) => nav(`/projects/${p.id}`)} empty="No projects match these filters." />
+        {isLoading ? <Spinner label="Loading projects…" /> : view === "table" ? (
+          <DataTable rows={rows} columns={cols} filter={false} caption="Projects" onRowClick={(p) => nav(`/projects/${p.id}`)} empty={emptyMsg} />
         ) : rows.length ? (
-          <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
-            {rows.map((p) => (
-              <Link key={p.id} to={`/projects/${p.id}`} className="border border-line p-3 hover:border-line-strong bg-bg block space-y-2">
-                <div className="flex justify-between gap-2 items-start">
-                  <span className="font-mono text-[11px] text-muted">{p.code}</span><Status value={p.status} />
-                </div>
-                <div className="font-semibold leading-tight">{p.name}</div>
-                <div className="text-[12px] text-muted">{[p.client_name, titleCase(p.project_type), p.location].filter(Boolean).join(" · ")}</div>
-                <Progress value={p.progress} />
-                <div className="flex justify-between text-[11px] text-muted">
-                  <span>{p.current_phase || "—"}</span><span className="num">{p.progress}%</span>
-                </div>
-                <div className="flex gap-1.5 flex-wrap items-center text-[11px]">
-                  <span>{p.manager?.name ?? "No manager"}</span>
-                  {p.overdue_tasks > 0 && <Badge tone="danger">{p.overdue_tasks} overdue</Badge>}
-                  <OriginBadge origin={p.data_origin} source={p.source} />
-                </div>
-              </Link>
-            ))}
-          </div>
-        ) : <Empty>No projects match these filters.</Empty>}
+          <ul className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(280px,1fr))]" aria-label="Projects">
+            {rows.map((p) => <li key={p.id}><ProjectCard p={p} late={isLate(p, today)} /></li>)}
+          </ul>
+        ) : <Empty icon={<FolderKanban size={22} />} action={filtered ? <Button onClick={clearFilters}>Clear filters</Button> : undefined}>{emptyMsg}</Empty>}
       </Page>
       {has("projects.create") && <CreateProjectModal open={sp.get("new") === "1"} onClose={closeNew} />}
     </>
   );
 }
 
+/**
+ * Grid card. The API stores `cover_image` as a path but exposes no endpoint that serves it,
+ * so cards always use a neutral monochrome placeholder (code initials + building icon) — never a stock photo.
+ */
+function ProjectCard({ p, late }: { p: any; late: boolean }) {
+  return (
+    <Link to={`/projects/${p.id}`} className="group h-full flex flex-col border border-line rounded-sm bg-bg hover:border-line-strong hover:bg-surface/40">
+      <div className="relative h-24 bg-surface-2 border-b border-line flex items-center justify-center overflow-hidden" aria-hidden>
+        <Building2 size={64} strokeWidth={1} className="absolute right-3 bottom-[-8px] text-line-strong" />
+        <span className="text-[28px] font-semibold tracking-tight text-muted">{initials(p.name)}</span>
+        <span className="absolute left-3 top-2.5 font-mono text-[12px] text-muted">{p.code}</span>
+      </div>
+      <div className="p-4 flex flex-col gap-3 flex-1">
+        <div className="space-y-1">
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="text-[15px] font-semibold leading-snug group-hover:underline">{p.name}</h3>
+            <Status value={p.status} />
+          </div>
+          <div className="text-[12.5px] text-muted">{[p.client_name, sentence(p.project_type), p.location].filter(Boolean).join(" · ") || "—"}</div>
+        </div>
+        <div className="space-y-1">
+          <div className="flex justify-between text-[12.5px] text-muted gap-2">
+            <span className="truncate">{p.current_phase ? `Phase: ${p.current_phase}` : "No current phase"}</span>
+          </div>
+          <Progress value={p.progress} showValue tone="auto" overdue={late} label={`Progress of ${p.name}`} />
+        </div>
+        <dl className="mt-auto grid grid-cols-2 gap-x-3 gap-y-1 text-[12.5px]">
+          <div className="flex items-center gap-1.5 min-w-0"><dt><User size={13} className="text-muted" aria-label="Manager" /></dt>
+            <dd className="truncate">{p.manager?.name ?? <span className="text-muted">No manager</span>}</dd></div>
+          <div className={cx("flex items-center gap-1.5 justify-end", late && "text-danger")}><dt><CalendarDays size={13} className={late ? "" : "text-muted"} aria-label="Target date" /></dt>
+            <dd className="num whitespace-nowrap">{fmtDate(p.target_date)}{late && " · past target"}</dd></div>
+          <div className="col-span-2 flex items-center gap-1.5 flex-wrap text-muted">
+            <dt className="sr-only">Tasks</dt>
+            <dd className="num">{p.open_tasks} open task{p.open_tasks === 1 ? "" : "s"}
+              {p.overdue_tasks > 0 && <span className="text-danger"> · <AlertTriangle size={12} className="inline -mt-0.5" aria-hidden /> {p.overdue_tasks} overdue</span>}</dd>
+            <OriginBadge origin={p.data_origin} />
+          </div>
+        </dl>
+      </div>
+    </Link>
+  );
+}
+
 function CreateProjectModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { has } = useAuth();
   const nav = useNavigate();
   const { projectTypes, projectStatuses } = useMetaLists();
   const { data: next } = useQuery({ queryKey: ["projects-next-code"], queryFn: () => get<{ code: string }>("/projects/next-code"), enabled: open });
@@ -125,19 +173,19 @@ function CreateProjectModal({ open, onClose }: { open: boolean; onClose: () => v
   return (
     <Modal open={open} onClose={onClose} title="New project" wide footer={<>
       <Button variant="ghost" onClick={onClose}>Cancel</Button>
-      <Button variant="primary" disabled={!f.name.trim() || create.isPending} onClick={() => create.mutate(undefined)}>Create project</Button>
+      <Button variant="primary" disabled={!f.name.trim()} loading={create.isPending} onClick={() => create.mutate(undefined)}>Create project</Button>
     </>}>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <Field label="Project code" hint={next ? `Suggested: ${next.code} (leave blank to use it)` : undefined}>
           <Input value={f.code} onChange={(e) => set("code", e.target.value)} placeholder={next?.code} />
         </Field>
-        <Field label="Project name" className="col-span-2"><Input value={f.name} onChange={(e) => set("name", e.target.value)} autoFocus /></Field>
+        <Field label="Project name" required className="sm:col-span-2"><Input value={f.name} onChange={(e) => set("name", e.target.value)} autoFocus /></Field>
         <Field label="Type"><Select value={f.project_type} onChange={(e) => set("project_type", e.target.value)} options={projectTypes} /></Field>
         <Field label="Status"><Select value={f.status} onChange={(e) => set("status", e.target.value)} options={projectStatuses} /></Field>
         <Field label="Priority"><Select value={f.priority} onChange={(e) => set("priority", e.target.value)} options={["low", "normal", "high", "urgent"]} /></Field>
         <Field label="Client"><Select value={f.client_id} onChange={(e) => set("client_id", e.target.value)} options={clients.map((c) => ({ value: c.id, label: c.name }))} placeholder="No client yet" /></Field>
-        <Field label="Project manager" className="col-span-2">
-          <UserSelect value={f.manager_id} onChange={(v) => set("manager_id", v)} placeholder={has("projects.manage_all") ? "Select manager…" : "Select manager…"} />
+        <Field label="Project manager" className="sm:col-span-2">
+          <UserSelect value={f.manager_id} onChange={(v) => set("manager_id", v)} placeholder="Select manager…" />
         </Field>
         <Field label="Start date"><Input type="date" value={f.start_date} onChange={(e) => set("start_date", e.target.value)} /></Field>
         <Field label="Target completion"><Input type="date" value={f.target_date} onChange={(e) => set("target_date", e.target.value)} /></Field>
@@ -147,12 +195,12 @@ function CreateProjectModal({ open, onClose }: { open: boolean; onClose: () => v
         <Select value={f.template_key} onChange={(e) => set("template_key", e.target.value)} options={templates.map((t) => ({ value: t.key, label: t.name }))} placeholder="No phases (add later)" />
       </Field>
       {tpl && (
-        <ol className="text-[12px] border border-line p-2 grid grid-cols-2 gap-x-4 gap-y-0.5 list-decimal list-inside">
+        <ol className="text-[12.5px] border border-line rounded-sm p-3 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 list-decimal list-inside" aria-label="Phases in this template">
           {tpl.phases.map((ph: any) => <li key={ph.name}>{ph.name}{ph.requires_approval && <span className="text-muted"> · approval</span>}</li>)}
         </ol>
       )}
-      <Field label="Aliases" hint="Comma separated — other names used for this project in folders and conversations."><Input value={f.aliases} onChange={(e) => set("aliases", e.target.value)} /></Field>
-      <Field label="Description"><Textarea value={f.description} onChange={(e) => set("description", e.target.value)} /></Field>
+      <Field label="Aliases" optional hint="Comma separated — other names used for this project in folders and conversations."><Input value={f.aliases} onChange={(e) => set("aliases", e.target.value)} /></Field>
+      <Field label="Description" optional><Textarea value={f.description} onChange={(e) => set("description", e.target.value)} /></Field>
     </Modal>
   );
 }

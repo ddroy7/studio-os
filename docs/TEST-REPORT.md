@@ -1,4 +1,17 @@
-# Test report — Dialogue Studio OS 0.1.0
+# Test report — Dialogue Studio OS
+
+## 0.1.1 (UI/UX refinement) — 2026-12-06
+
+| Suite | Passed | Failed |
+|---|---:|---:|
+| Backend pytest (incl. new `/api/nav/counts` scoping test) | 46 | 0 |
+| Frontend type check | ✓ | 0 |
+| Frontend unit (Vitest; 16 new design-system/navigation tests) | 26 | 0 |
+| End-to-end (Playwright; new sidebar/density test) | 6 | 0 |
+
+Visual check: 13 key screens captured as administrator and employee at 1440×900 (`docs/screenshots/ui-after/`) and re-captured at 1366×768, 1920×1080 and 2560×1440 — no error screens and no horizontal page overflow at any size. The Windows installer for 0.1.1 is built and install-tested by the same CI workflow as 0.1.0 (GitHub-hosted runner, not an office PC). LAN access was not tested.
+
+## 0.1.0
 
 Run date: 2026-12-06 · Machine: macOS (Apple Silicon), Python 3.14.2, Node 26.14.0, SQLite 3.50.4 (FTS5).
 All tests use throwaway data folders and a synthetic copy of `demo-storage/`. No real office files were scanned.

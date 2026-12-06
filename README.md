@@ -27,6 +27,10 @@ A single-server web application that runs on one office computer and is used thr
 
 It is **not** a cloud service. It never sends email, never uploads data anywhere, and never modifies, moves, renames or deletes files in registered project folders.
 
+### Interface (0.1.1)
+
+Monochrome architectural interface with a 25/16/14px type scale, sentence-case labels, and status colour used only for function (always with text and an icon). Sidebar groups: Workspace, Communication, People, Management, System — collapsible, icon-only mode with tooltips, and per-user counters. Personal display density (Comfortable/Compact) under Account → Preferences. Before/after screenshots at 1440×900: [`docs/screenshots/ui-before/`](docs/screenshots/ui-before/) and [`docs/screenshots/ui-after/`](docs/screenshots/ui-after/) (regenerate with `node tests/visual/capture.mjs <folder>` from `frontend/` against a local demo instance).
+
 ## 2. Technology stack
 
 | Layer | Technology |

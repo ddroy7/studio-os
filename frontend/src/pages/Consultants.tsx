@@ -20,7 +20,7 @@ export default function Consultants() {
   const rows = (q.data ?? []).filter((c) => !kind || c.kind === kind);
   return (
     <>
-      <PageHeader title="Consultants & Contractors" subtitle="Engineers, contractors, suppliers and other external collaborators"
+      <PageHeader title="Consultants and Contractors" subtitle="Engineers, contractors, suppliers and other external collaborators"
         actions={has("consultants.manage") && <Button variant="primary" icon={<Plus size={14} />} onClick={() => setOpen(true)}>New</Button>} />
       <Page>
         <div className="flex gap-3 flex-wrap">

@@ -6,6 +6,9 @@ import "./styles/index.css";
 import App from "./App";
 import { AuthProvider } from "./hooks/useAuth";
 import { Toaster } from "./components/ui";
+import { applyDensity, readDensity } from "./hooks/useDensity";
+
+applyDensity(readDensity());
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 10_000 } } });
 

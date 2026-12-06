@@ -21,7 +21,7 @@ export function FilesTab({ p, pid }: TabProps) {
   });
   const cats = [...new Set(data.map((f) => f.category).filter(Boolean))];
   const cols: Column<any>[] = [
-    { key: "name", label: "File", render: (f) => <div><FileLink id={f.id} name={f.name} /><div className="text-[11px] text-muted truncate max-w-[420px]" title={f.rel_path}>{f.parent_path}</div></div> },
+    { key: "name", label: "File", render: (f) => <div><FileLink id={f.id} name={f.name} /><div className="text-[12px] text-muted truncate max-w-[420px]" title={f.rel_path}>{f.parent_path}</div></div> },
     { key: "category", label: "Category", render: (f) => titleCase(f.category) },
     { key: "revision", label: "Rev", render: (f) => f.revision || "—" },
     { key: "size", label: "Size", className: "num", render: (f) => fmtSize(f.size) },
@@ -44,7 +44,7 @@ export function FilesTab({ p, pid }: TabProps) {
       ) : <div className="text-[12px] text-warn">No approved folder mapping for this project yet — files appear here once a storage folder is mapped.</div>}
       <ErrorBox error={error} />
       {isLoading ? <Spinner /> : <DataTable rows={data} columns={cols} filter={false} empty="No authorized files registered for this project." />}
-      {data.length >= 200 && <div className="text-[11px] text-muted">Showing the 200 most recently modified files. Use the file explorer for the full tree.</div>}
+      {data.length >= 200 && <div className="text-[12px] text-muted">Showing the 200 most recently modified files. Use the file explorer for the full tree.</div>}
     </div>
   );
 }
@@ -166,7 +166,7 @@ function DrawingModal({ id, p, onClose }: { id: number; p: any; onClose: () => v
             </div>
             <Field label="Note" className="mt-2"><Input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
             <Field label="Replace linked file (optional)" className="mt-2"><FilePicker value={f.files} onChange={(v) => setF({ ...f, files: v.slice(-1) })} projectId={p.id} /></Field>
-            <div className="text-[11px] text-muted mt-1">Approving records the file checksum; issuing creates an immutable snapshot. Only authorized reviewers can approve or issue, and not for drawings they prepared.</div>
+            <div className="text-[12px] text-muted mt-1">Approving records the file checksum; issuing creates an immutable snapshot. Only authorized reviewers can approve or issue, and not for drawings they prepared.</div>
             <div className="flex justify-end mt-2"><Button variant="primary" disabled={!f.status || move.isPending} onClick={() => move.mutate(undefined)}>Apply</Button></div>
           </Panel>
           <Panel title="Revision history" pad={false}>
@@ -180,7 +180,7 @@ function DrawingModal({ id, p, onClose }: { id: number; p: any; onClose: () => v
                     <td><Status value={h.status} /></td>
                     <td>{h.user}</td>
                     <td>{h.issue_purpose ? titleCase(h.issue_purpose) : "—"}</td>
-                    <td className="font-mono text-[11px]" title={h.sha256}>{h.sha256 ? `${h.sha256.slice(0, 16)}…` : "—"}{h.file_version_id && <span className="text-muted"> v#{h.file_version_id}</span>}</td>
+                    <td className="font-mono text-[12px]" title={h.sha256}>{h.sha256 ? `${h.sha256.slice(0, 16)}…` : "—"}{h.file_version_id && <span className="text-muted"> v#{h.file_version_id}</span>}</td>
                     <td className="text-[12px]">{h.note || "—"}</td>
                   </tr>
                 ))}

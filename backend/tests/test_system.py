@@ -346,3 +346,17 @@ def test_lan_requires_confirmation_in_setup(tmp_path):
     from app import db
 
     db.reset_engine()
+
+
+def test_nav_counts_are_scoped_to_the_user(env):
+    """Sidebar counters (v0.1.1) count only the caller's own work and need a session."""
+    from conftest import Api, create_employee
+
+    c = env.admin.ok("get", "/nav/counts")
+    assert set(c) == {"my_tasks", "approvals", "transfers", "messenger"}
+    assert all(isinstance(v, int) and v >= 0 for v in c.values())
+    _, pw = create_employee(env.admin, "Counter Test", "counter.test")
+    e = Api(env.admin.c.app, "counter.test", pw)
+    ec = e.ok("get", "/nav/counts")
+    assert ec == {"my_tasks": 0, "approvals": 0, "transfers": 0, "messenger": 0}
+    assert Api(env.admin.c.app).get("/nav/counts").status_code == 401

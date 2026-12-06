@@ -76,7 +76,7 @@ function Mine() {
         <Button size="sm" onClick={() => setMonth(todayISO().slice(0, 7))}>Today</Button>
         <Button size="sm" onClick={() => setMonth(shiftMonth(month, 1))}>Next ›</Button></>}>
         {mon.isLoading ? <Spinner /> : <MonthCalendar month={month} data={mon.data} onPick={(d) => setCorr(d)} />}
-        <p className="text-[11px] text-muted mt-2">Click a day to request a correction for it.</p>
+        <p className="text-[12px] text-muted mt-2">Click a day to request a correction for it.</p>
       </Panel>
       <CorrectionModal date={corr} onClose={() => setCorr(null)} />
     </div>
@@ -92,7 +92,7 @@ function MonthCalendar({ month, data, onPick }: { month: string; data: any; onPi
   const today = todayISO();
   return (
     <div className="grid grid-cols-7 border-l border-t border-line text-[12px]">
-      {WEEKDAYS.map((w) => <div key={w} className="label-caps border-r border-b border-line px-2 py-1">{w.slice(0, 3)}</div>)}
+      {WEEKDAYS.map((w) => <div key={w} className="text-[12.5px] font-medium text-muted border-r border-b border-line px-2 py-1.5">{w.slice(0, 3)}</div>)}
       {Array.from({ length: lead }).map((_, i) => <div key={"x" + i} className="border-r border-b border-line bg-surface" />)}
       {days.map((d) => {
         const r = recs.get(d);
@@ -133,7 +133,7 @@ function CorrectionModal({ date, onClose }: { date: string | null; onClose: () =
         <Field label="Mode"><Select value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value })} options={MODES} /></Field>
       </div>
       <Field label="Reason *"><Textarea value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
-      <p className="text-[11.5px] text-muted">Times are in office time ({me?.settings.timezone}). A leave approver reviews the request.</p>
+      <p className="text-[12.5px] text-muted">Times are in office time ({me?.settings.timezone}). A leave approver reviews the request.</p>
     </Modal>
   );
 }
@@ -183,7 +183,7 @@ function MonthGrid() {
       <Button size="sm" onClick={() => setMonth(shiftMonth(month, 1))}>Next ›</Button></>}>
       {q.isLoading ? <div className="p-3"><Spinner /></div> : (
         <div className="overflow-x-auto">
-          <table className="ds text-[11.5px]">
+          <table className="ds text-[12.5px]">
             <thead><tr><th className="sticky left-0 bg-bg">Name</th>
               {days.map((d) => <th key={d} className={cx("!px-1 text-center num", isOff(d) && "bg-surface")} title={hol[d]}>{Number(d.slice(8))}</th>)}
               <th className="num">Days</th></tr></thead>
@@ -202,7 +202,7 @@ function MonthGrid() {
           </table>
         </div>
       )}
-      <div className="p-2 text-[11px] text-muted">● office · R remote · S site · shaded = weekly holiday / public holiday</div>
+      <div className="p-2 text-[12px] text-muted">● office · R remote · S site · shaded = weekly holiday / public holiday</div>
     </Panel>
   );
 }
@@ -228,7 +228,7 @@ function Corrections() {
         { key: "reason", label: "Reason" },
         { key: "status", label: "Status", render: (r: any) => <Status value={r.status} /> },
         ...(approver && status === "pending" ? [{ key: "act", label: "", render: (r: any) => r.user_id === me?.user.id
-          ? <span className="text-muted text-[11px]">Your request</span>
+          ? <span className="text-muted text-[12px]">Your request</span>
           : <span className="flex gap-1">
             <Button size="sm" onClick={() => setDec({ id: r.id, approve: true })}>Approve</Button>
             <Button size="sm" variant="danger" onClick={() => setDec({ id: r.id, approve: false })}>Reject</Button></span> }] : []),

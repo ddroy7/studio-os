@@ -92,7 +92,7 @@ function IssueTable({ issues, onStatus, onTask, canAssign }: { issues: any[]; on
             <td>{titleCase(i.category)}</td>
             <td>{i.responsible?.name ?? "—"}</td>
             <td className="whitespace-nowrap">{fmtDate(i.follow_up_date)}</td>
-            <td><Select aria-label="Issue status" className="!h-7 !w-28" value={i.status} onChange={(e) => onStatus(i.id, e.target.value)} options={["open", "in_progress", "resolved"]} /></td>
+            <td><Select aria-label="Issue status" className="!h-8 !w-28" value={i.status} onChange={(e) => onStatus(i.id, e.target.value)} options={["open", "in_progress", "resolved"]} /></td>
             <td>{i.task_id ? <Link to={`/tasks/${i.task_id}`} className="underline">#{i.task_id}</Link>
               : canAssign ? <Button size="sm" onClick={() => onTask(i)}>Create task</Button> : "—"}</td>
           </tr>
@@ -245,7 +245,7 @@ export function CommunicationsTab({ p, pid }: TabProps) {
           <div className="space-y-2 text-[12.5px]">
             <div className="font-medium">{ch.name}</div>
             <div className="text-muted">{ch.member_count} members{ch.unread ? ` · ${ch.unread} unread` : ""}</div>
-            {ch.last_message && <div className="border-l-2 border-line-strong pl-2"><span className="text-muted">{ch.last_message.user}:</span> {ch.last_message.body}<div className="text-[11px] text-muted">{fmtDateTime(ch.last_message.at)}</div></div>}
+            {ch.last_message && <div className="border-l-2 border-line-strong pl-2"><span className="text-muted">{ch.last_message.user}:</span> {ch.last_message.body}<div className="text-[12px] text-muted">{fmtDateTime(ch.last_message.at)}</div></div>}
             <Link to={`/messenger?channel=${ch.id}`}><Button icon={<MessageSquare size={14} />}>Open in messenger</Button></Link>
           </div>
         ) : <p className="text-[12px] text-muted">You are not a member of this project's channel. Team members are added automatically.</p>}
@@ -278,11 +278,11 @@ function ClientComms({ p }: { p: any }) {
             </div>
           )}
           <div>
-            <h3 className="label-caps mb-1">Interactions (all projects of this client)</h3>
+            <h3 className="text-[14px] font-semibold mb-2">Interactions (all projects of this client)</h3>
             <ul className="space-y-2">
               {(c.interactions ?? []).map((i: any) => (
                 <li key={i.id} className="text-[12.5px] border-l-2 border-line-strong pl-2">
-                  <div className="text-[11px] text-muted"><Badge>{i.channel}</Badge> {fmtDateTime(i.at)} · {i.user}</div>
+                  <div className="text-[12px] text-muted"><Badge>{i.channel}</Badge> {fmtDateTime(i.at)} · {i.user}</div>
                   <p className="whitespace-pre-wrap">{i.summary}</p>
                 </li>
               ))}
@@ -291,7 +291,7 @@ function ClientComms({ p }: { p: any }) {
           </div>
           {(c.meetings ?? []).length > 0 && (
             <div>
-              <h3 className="label-caps mb-1">Client meetings</h3>
+              <h3 className="text-[14px] font-semibold mb-2">Client meetings</h3>
               <ul className="text-[12.5px] space-y-1">{c.meetings.map((m: any) => <li key={m.id} className="flex justify-between"><Link to={`/calendar?meeting=${m.id}`} className="hover:underline">{m.title}</Link><span className="text-muted">{fmtDateTime(m.starts_at)}</span></li>)}</ul>
             </div>
           )}
@@ -314,7 +314,7 @@ export function ActivityTab({ pid }: TabProps) {
           <tbody>
             {data.map((a) => (
               <tr key={a.id}><td className="whitespace-nowrap text-muted">{fmtDateTime(a.at)}</td><td>{a.user || "System"}</td>
-                <td><span className="font-mono text-[11.5px]">{a.action}</span></td><td className="text-[12.5px]">{a.summary}</td></tr>
+                <td><span className="font-mono text-[12.5px]">{a.action}</span></td><td className="text-[12.5px]">{a.summary}</td></tr>
             ))}
           </tbody>
         </table>

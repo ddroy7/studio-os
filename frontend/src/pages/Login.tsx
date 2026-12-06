@@ -9,13 +9,13 @@ export function BrandBlock({ dark = false }: { dark?: boolean }) {
     <div>
       <div className={dark ? "text-white" : ""}>
         <div className="flex items-center gap-3">
-          <span className={`h-10 w-10 flex items-center justify-center text-[15px] font-bold ${dark ? "bg-white text-black" : "bg-primary text-on-primary"}`}>DS</span>
+          <span className={`h-11 w-11 rounded-sm flex items-center justify-center text-[16px] font-bold ${dark ? "bg-white text-black" : "bg-primary text-on-primary"}`}>DS</span>
           <div>
-            <div className="text-[20px] font-semibold tracking-tight leading-none">Dialogue Studio</div>
-            <div className="text-[11px] uppercase tracking-[.2em] opacity-70 mt-1">Studio OS</div>
+            <div className="text-[24px] font-semibold tracking-tight leading-none">Dialogue Studio</div>
+            <div className="text-[14px] tracking-wide opacity-70 mt-1.5">Studio OS</div>
           </div>
         </div>
-        <div className="mt-6 text-[13px] opacity-80">Architecture. People. Projects.</div>
+        <div className="mt-8 text-[16px] opacity-80">Architecture. People. Projects.</div>
       </div>
     </div>
   );
@@ -53,20 +53,20 @@ export default function Login() {
           <rect x="120" y="120" width="240" height="160" fill="none" stroke="#fff" strokeWidth="1.5" />
           <line x1="240" y1="120" x2="240" y2="280" stroke="#fff" strokeWidth="1.5" />
         </svg>
-        <div className="text-white/50 text-[11px]">Local office system · Lalmatia, Dhaka</div>
+        <div className="text-white/60 text-[13px]">Local office system · Lalmatia, Dhaka</div>
       </div>
       <div className="flex items-center justify-center p-8">
-        <form onSubmit={submit} className="w-full max-w-sm space-y-4" aria-label="Sign in">
+        <form onSubmit={submit} className="w-full max-w-sm space-y-5" aria-label="Sign in" noValidate={false}>
           <div className="md:hidden mb-6"><BrandBlock /></div>
           <div>
-            <h1 className="text-[18px] font-semibold">Sign in</h1>
-            <p className="text-muted text-[12px]">Use your individual Dialogue Studio OS account.</p>
+            <h1 className="t-page">Sign in</h1>
+            <p className="text-muted text-[14px] mt-1">Use your individual Dialogue Studio OS account.</p>
           </div>
           <Field label="Username"><Input autoFocus autoComplete="username" value={username} onChange={(e) => setU(e.target.value)} required /></Field>
           <Field label="Password"><Input type="password" autoComplete="current-password" value={password} onChange={(e) => setP(e.target.value)} required /></Field>
-          {err && <div className="text-danger text-[12px] border border-danger px-2 py-1.5" role="alert">{err}</div>}
-          <Button variant="primary" className="w-full justify-center h-9" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</Button>
-          <p className="text-[11px] text-muted">Forgot your password? Ask an administrator to issue a temporary password.</p>
+          {err && <div className="text-danger bg-danger-bg text-[13.5px] border border-danger/50 rounded-sm px-3 py-2" role="alert">{err}</div>}
+          <Button variant="primary" className="w-full h-10" loading={busy}>{busy ? "Signing in…" : "Sign in"}</Button>
+          <p className="text-[13px] text-muted">Forgot your password? Ask an administrator to issue a temporary password.</p>
         </form>
       </div>
     </div>

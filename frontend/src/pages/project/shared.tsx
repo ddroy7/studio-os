@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { del, errMsg, get, patch, post } from "../../services/api";
 import { useAuth } from "../../hooks/useAuth";
 import {
-  Badge, Button, Checkbox, Field, Input, KV, Modal, Priority, Select, Status, Textarea, cx, fmtDate, fmtDateTime,
+  Badge, Button, Checkbox, Field, Input, KV, Modal, Priority, Progress, Select, Status, Textarea, cx, fmtDate, fmtDateTime,
   titleCase, toast,
 } from "../../components/ui";
 import { FilePicker, MultiUserSelect, ProjectSelect, UserSelect, useMeta, type FileLite } from "../../components/pickers";
@@ -56,7 +56,7 @@ export const daysBetween = (a: string, b: string) =>
 export const Section = ({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) => (
   <div className="space-y-2">
     <div className="flex items-center justify-between">
-      <h3 className="label-caps">{title}</h3>
+      <h3 className="text-[14px] font-semibold">{title}</h3>
       {actions && <div className="flex gap-1">{actions}</div>}
     </div>
     {children}
@@ -86,7 +86,7 @@ export function TaskTable({ rows, meId, compact, onStart, onSubmit, busy, empty 
   rows: any[]; meId?: number; compact?: boolean; onStart?: (t: any) => void; onSubmit?: (t: any) => void;
   busy?: boolean; empty?: ReactNode;
 }) {
-  if (!rows.length) return <div className="text-muted text-[12px] py-3">{empty ?? "No tasks."}</div>;
+  if (!rows.length) return <div className="text-muted text-[13px] py-3">{empty ?? "No tasks."}</div>;
   return (
     <div className="overflow-x-auto border border-line">
       <table className="ds">
@@ -97,7 +97,7 @@ export function TaskTable({ rows, meId, compact, onStart, onSubmit, busy, empty 
             <th>Assignees</th>
             <th>Due</th>
             <th>Status</th>
-            <th className="w-28">Progress</th>
+            <th className="w-36">Progress</th>
             {(onStart || onSubmit) && <th className="w-36">Actions</th>}
           </tr>
         </thead>
@@ -114,7 +114,7 @@ export function TaskTable({ rows, meId, compact, onStart, onSubmit, busy, empty 
                 <td className="text-[12px]"><People users={t.assignees} /></td>
                 <td className={cx("whitespace-nowrap num", t.overdue && "text-danger font-semibold")}>{fmtDate(t.deadline)}</td>
                 <td><Status value={t.status} /></td>
-                <td><div className="flex items-center gap-1.5"><div className="flex-1 h-1.5 bg-surface-2"><div className="h-full bg-primary" style={{ width: `${t.progress ?? 0}%` }} /></div><span className="text-[11px] text-muted num w-7 text-right">{t.progress ?? 0}%</span></div></td>
+                <td><Progress value={t.progress ?? 0} showValue tone="auto" overdue={t.overdue} label={`Progress of ${t.title}`} /></td>
                 {(onStart || onSubmit) && (
                   <td>
                     {mine && ["todo", "blocked", "revision_required"].includes(t.status) && onStart && (
@@ -198,7 +198,7 @@ export function TaskFormModal({ open, onClose, projectId, onCreated }: {
         <Checkbox label="Requires approval by a specific reviewer" checked={f.needs_reviewer} onChange={(v) => set("needs_reviewer", v)} />
         {f.needs_reviewer
           ? <UserSelect value={f.reviewer_id} onChange={(v) => set("reviewer_id", v)} placeholder="Select reviewer…" exclude={f.assignee_ids} />
-          : <div className="text-[11px] text-muted">Submitted work is reviewed by the project manager by default.</div>}
+          : <div className="text-[12px] text-muted">Submitted work is reviewed by the project manager by default.</div>}
       </div>
       <Field label="Attached files" hint="Attaching a file authorizes the assignees to open it.">
         <FilePicker value={f.files} onChange={(v) => set("files", v)} projectId={f.project_id} requireAction="share" />
@@ -288,7 +288,7 @@ export function MeetingDetailModal({ meetingId, onClose }: { meetingId: number |
                   {it.task_id ? <Link to={`/tasks/${it.task_id}`} className="underline text-[12px]">Task #{it.task_id}</Link>
                     : m.project_id ? <Button size="sm" onClick={() => setConv({ index: i, assignee_id: null, deadline: "" })}
                       disabled={itemsDirty} title={itemsDirty ? "Save the action items first" : undefined}>Create task</Button>
-                    : <span className="text-muted text-[11px]">Link to a project to convert</span>}
+                    : <span className="text-muted text-[12px]">Link to a project to convert</span>}
                   {!it.task_id && (
                     <Button size="sm" variant="ghost" onClick={() => setEdit({ ...edit, action_items: edit.action_items.filter((_: any, j: number) => j !== i) })}>Remove</Button>
                   )}

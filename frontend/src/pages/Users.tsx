@@ -61,7 +61,7 @@ function Accounts() {
           { key: "last_login_at", label: "Last login", render: (u: any) => fmtDateTime(u.last_login_at) },
           { key: "extra_permissions", label: "Special permissions", sort: (u: any) => u.extra_permissions.length, render: (u: any) =>
             u.extra_permissions.length ? <span className="flex flex-wrap gap-1">{u.extra_permissions.map((p: string) => <Badge key={p} tone="info">{p}</Badge>)}</span> : "—" },
-          { key: "act", label: "", render: (u: any) => u.id === me?.user.id ? <span className="text-muted text-[11px]">you</span> : canGrantRole(has, u.role) && (
+          { key: "act", label: "", render: (u: any) => u.id === me?.user.id ? <span className="text-muted text-[12px]">you</span> : canGrantRole(has, u.role) && (
             <span className="flex gap-1 justify-end">
               <Button size="sm" variant="ghost" onClick={() => confirm(`${u.active ? "Deactivate" : "Activate"} ${u.username}?${u.active ? " All sessions will be signed out." : ""}`)
                 && setActive.mutate({ id: u.id, active: !u.active })}>{u.active ? "Deactivate" : "Activate"}</Button>
@@ -123,7 +123,7 @@ function Matrix() {
           <thead><tr><th>Permission</th>{rs.map((r) => <th key={r.key} className="text-center">{r.name}</th>)}</tr></thead>
           <tbody>{keys.map((k) => (
             <tr key={k}>
-              <td><code className="text-[12px]">{k}</code>{d.get(k) && <div className="text-[11px] text-muted">{d.get(k)}</div>}</td>
+              <td><code className="text-[12px]">{k}</code>{d.get(k) && <div className="text-[12px] text-muted">{d.get(k)}</div>}</td>
               {rs.map((r) => {
                 const p = (r as any).permissions ?? ROLE_PERMS[r.key];
                 const on = p === "all" || (p ?? []).includes(k);
@@ -133,7 +133,7 @@ function Matrix() {
           ))}</tbody>
         </table>
       </div>
-      <p className="p-2 text-[11px] text-muted">Role definitions are fixed by the application. Individual users can receive additional special permissions from the Accounts tab.</p>
+      <p className="p-2 text-[12px] text-muted">Role definitions are fixed by the application. Individual users can receive additional special permissions from the Accounts tab.</p>
     </Panel>
   );
 }

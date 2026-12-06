@@ -122,7 +122,7 @@ function Interactions({ c, can }: { c: any; can: boolean }) {
         <ul className="divide-y divide-line border border-line">
           {c.interactions.map((i: any) => (
             <li key={i.id} className="px-3 py-2 text-[13px]">
-              <div className="text-[11px] text-muted"><span className="num">{fmtDateTime(i.at)}</span> · {titleCase(i.channel)} · {i.user || "—"}</div>
+              <div className="text-[12px] text-muted"><span className="num">{fmtDateTime(i.at)}</span> · {titleCase(i.channel)} · {i.user || "—"}</div>
               <div className="whitespace-pre-wrap">{i.summary}</div>
             </li>
           ))}

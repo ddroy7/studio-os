@@ -1,23 +1,42 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Hash, Megaphone, MessageSquarePlus, Paperclip, Pin, Reply, Search, Trash2, Users, X, Download, FolderKanban, ClipboardList, Building2 } from "lucide-react";
+import { Hash, Megaphone, MessageSquarePlus, Paperclip, Pin, PinOff, Reply, Search, Send, Trash2, Users, X, Download, FolderKanban,
+  ClipboardList, Building2, WifiOff } from "lucide-react";
 import { del, download, errMsg, get, post, qs } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 import { useLive, useLiveEvent } from "../hooks/useLive";
 import { FilePicker, MultiUserSelect, UserSelect, type FileLite } from "../components/pickers";
-import { Avatar, Badge, Button, Empty, ErrorBox, Field, Input, Modal, Select, Spinner, cx, fmtDate, fmtDateTime,
+import { Avatar, Badge, Button, Empty, ErrorBox, Field, IconButton, Input, Modal, Select, Spinner, cx, fmtDateTime,
   fmtTime, toast } from "../components/ui";
-import { useDepartments } from "./files/common";
+import { Resizer, useDepartments, useStoredWidth } from "./files/common";
 
 const GROUPS: { kind: string; label: string; icon: ReactNode }[] = [
-  { kind: "announcement", label: "Announcements", icon: <Megaphone size={13} /> },
-  { kind: "project", label: "Projects", icon: <FolderKanban size={13} /> },
-  { kind: "task", label: "Tasks", icon: <ClipboardList size={13} /> },
-  { kind: "department", label: "Departments", icon: <Building2 size={13} /> },
-  { kind: "group", label: "Groups", icon: <Hash size={13} /> },
-  { kind: "direct", label: "Direct messages", icon: <Users size={13} /> },
+  { kind: "announcement", label: "Announcements", icon: <Megaphone size={15} /> },
+  { kind: "project", label: "Projects", icon: <FolderKanban size={15} /> },
+  { kind: "task", label: "Tasks", icon: <ClipboardList size={15} /> },
+  { kind: "department", label: "Departments", icon: <Building2 size={15} /> },
+  { kind: "group", label: "Groups", icon: <Hash size={15} /> },
+  { kind: "direct", label: "Direct messages", icon: <Users size={15} /> },
 ];
+const groupIcon = (kind: string) => GROUPS.find((g) => g.kind === kind)?.icon ?? <Hash size={15} />;
+
+// Dates are shown in office time (Asia/Dhaka), like the rest of the app.
+const TZ = "Asia/Dhaka";
+const dayKey = (v: string) => new Date(v).toLocaleDateString("en-CA", { timeZone: TZ });
+function dayLabel(v: string) {
+  const k = dayKey(v);
+  const now = new Date();
+  if (k === dayKey(now.toISOString())) return "Today";
+  if (k === dayKey(new Date(now.getTime() - 86_400_000).toISOString())) return "Yesterday";
+  return new Date(v).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: TZ });
+}
+/** Conversation-list timestamp: time for today, otherwise a short date. */
+function shortWhen(v?: string) {
+  if (!v) return "";
+  if (dayKey(v) === dayKey(new Date().toISOString())) return fmtTime(v);
+  return new Date(v).toLocaleDateString("en-GB", { day: "2-digit", month: "short", timeZone: TZ });
+}
 
 export default function Messenger() {
   const [sp, setSp] = useSearchParams();
@@ -29,6 +48,7 @@ export default function Messenger() {
   const [searchQ, setSearchQ] = useState("");
   const [dmOpen, setDmOpen] = useState(false);
   const [groupOpen, setGroupOpen] = useState(false);
+  const [sideW, setSideW, sideLim] = useStoredWidth("dsos.messenger.sidebarWidth", 300, 240, 460);
   const channels = useQuery({ queryKey: ["chat-channels"], queryFn: () => get<any[]>("/chat/channels") });
   const results = useQuery({ queryKey: ["chat-search", searchQ], queryFn: () => get<any[]>(`/chat/search${qs({ q: searchQ })}`), enabled: searchQ.length >= 2 });
   useLiveEvent("message", () => qc.invalidateQueries({ queryKey: ["chat-channels"] }));
@@ -38,81 +58,113 @@ export default function Messenger() {
   }, [channelId, channels.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const current = channels.data?.find((c) => c.id === channelId);
   const shown = (channels.data ?? []).filter((c) => !filter || c.name.toLowerCase().includes(filter.toLowerCase()));
+  const totalUnread = (channels.data ?? []).reduce((a, c) => a + (c.unread ?? 0), 0);
 
   return (
     <div className="flex h-full min-h-[520px]">
-      {/* channel list */}
-      <aside className="w-64 shrink-0 border-r border-line flex flex-col min-h-0">
-        <div className="p-2 border-b border-line space-y-1.5">
-          <div className="flex items-center justify-between">
-            <h1 className="font-semibold text-[15px]">Messenger</h1>
-            <span className={cx("text-[10.5px]", connected ? "text-ok" : "text-warn")} title={connected ? "Live updates connected" : "Reconnecting…"}>
-              {connected ? "● Live" : "○ Offline"}
-            </span>
+      {/* conversation list */}
+      <aside className="shrink-0 flex flex-col min-h-0 bg-bg" style={{ width: sideW }} aria-label="Conversations">
+        <div className="px-4 pt-4 pb-3 border-b border-line space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="t-page">Messenger</h1>
+            {!connected && <span className="inline-flex items-center gap-1 text-[12.5px] text-warn" title="Live updates disconnected — reconnecting"><WifiOff size={14} aria-hidden />Reconnecting…</span>}
           </div>
-          <div className="flex gap-1">
-            <Button size="sm" icon={<MessageSquarePlus size={12} />} onClick={() => setDmOpen(true)}>Direct</Button>
-            <Button size="sm" icon={<Users size={12} />} onClick={() => setGroupOpen(true)}>Group</Button>
+          {totalUnread > 0 && <div className="text-[12.5px] text-muted num -mt-2">{totalUnread} unread {totalUnread === 1 ? "message" : "messages"}</div>}
+          <div className="flex gap-2">
+            <Button className="flex-1" icon={<MessageSquarePlus size={15} />} onClick={() => setDmOpen(true)}>New direct</Button>
+            <Button className="flex-1" icon={<Users size={15} />} onClick={() => setGroupOpen(true)}>New group</Button>
           </div>
-          <Input aria-label="Filter conversations" placeholder="Filter conversations…" value={filter} onChange={(e) => setFilter(e.target.value)} className="h-7" />
-          <form onSubmit={(e) => { e.preventDefault(); setSearchQ(search.trim()); }} className="flex gap-1">
-            <Input aria-label="Search messages" placeholder="Search messages…" value={search} onChange={(e) => { setSearch(e.target.value); if (!e.target.value) setSearchQ(""); }} className="h-7" />
-            <Button size="sm" type="submit" aria-label="Search messages"><Search size={12} /></Button>
+          <Input aria-label="Filter conversations" placeholder="Filter conversations…" value={filter} onChange={(e) => setFilter(e.target.value)} />
+          <form role="search" onSubmit={(e) => { e.preventDefault(); setSearchQ(search.trim()); }} className="flex gap-2">
+            <Input aria-label="Search messages" placeholder="Search messages…" value={search} onChange={(e) => { setSearch(e.target.value); if (!e.target.value) setSearchQ(""); }} />
+            <IconButton type="submit" label="Search messages" tipPos="left" className="border border-line-strong shrink-0"><Search size={16} /></IconButton>
           </form>
         </div>
-        <div className="flex-1 overflow-y-auto py-1">
+        <div className="flex-1 overflow-y-auto py-2">
           {searchQ.length >= 2 ? (
             <div>
-              <div className="px-3 py-1 flex items-center justify-between label-caps">Results <button onClick={() => { setSearch(""); setSearchQ(""); }} aria-label="Clear search"><X size={12} /></button></div>
-              {results.isLoading && <div className="px-3"><Spinner /></div>}
-              {results.data?.length === 0 && <div className="px-3 text-muted text-[12px]">No messages found.</div>}
+              <div className="pl-4 pr-2 pb-1 flex items-center justify-between">
+                <h2 className="text-[13.5px] font-semibold">Search results{results.data ? <span className="text-muted font-normal num"> ({results.data.length})</span> : null}</h2>
+                <IconButton label="Clear search" tipPos="left" className="h-8 w-8" onClick={() => { setSearch(""); setSearchQ(""); }}><X size={15} /></IconButton>
+              </div>
+              {results.isLoading && <div className="px-4"><Spinner /></div>}
+              {results.error && <div className="px-4"><ErrorBox error={results.error} /></div>}
+              {results.data?.length === 0 && <div className="px-4 text-muted text-[13px]">No messages found.</div>}
               {results.data?.map((m) => (
-                <button key={m.id} onClick={() => select(m.channel_id)} className="w-full text-left px-3 py-1.5 hover:bg-surface border-b border-line">
-                  <div className="text-[11px] text-muted">{channels.data?.find((c) => c.id === m.channel_id)?.name ?? "Conversation"} · {fmtDateTime(m.created_at)}</div>
-                  <div className="text-[12px]"><span className="font-semibold">{m.user?.name}: </span>{m.body}</div>
+                <button key={m.id} onClick={() => select(m.channel_id)} className="w-full text-left px-4 py-2 hover:bg-surface border-b border-line">
+                  <div className="text-[12.5px] text-muted truncate">{channels.data?.find((c) => c.id === m.channel_id)?.name ?? "Conversation"} · <span className="num">{fmtDateTime(m.created_at)}</span></div>
+                  <div className="text-[13.5px] line-clamp-2"><span className="font-semibold">{m.user?.name}: </span>{m.body}</div>
                 </button>
               ))}
             </div>
           ) : (
             <>
-              {channels.isLoading && <div className="px-3"><Spinner /></div>}
-              {channels.error && <div className="px-2"><ErrorBox error={channels.error} /></div>}
+              {channels.isLoading && <div className="px-4"><Spinner /></div>}
+              {channels.error && <div className="px-3"><ErrorBox error={channels.error} /></div>}
               {GROUPS.map((g) => {
                 const list = shown.filter((c) => c.kind === g.kind);
                 if (!list.length) return null;
                 return (
-                  <div key={g.kind} className="mb-2">
-                    <div className="px-3 py-1 label-caps">{g.label}</div>
-                    {list.map((c) => (
-                      <button key={c.id} onClick={() => select(c.id)}
-                        className={cx("w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-surface", c.id === channelId && "bg-surface-2")}>
-                        <span className="text-muted">{c.kind === "direct" ? <Avatar name={c.name} size={18} /> : g.icon}</span>
-                        <span className="flex-1 min-w-0">
-                          <span className={cx("block truncate text-[12.5px]", c.unread > 0 && "font-semibold")}>{c.name}</span>
-                          {c.last_message && <span className="block truncate text-[11px] text-muted">{c.last_message.body}</span>}
-                        </span>
-                        {c.unread > 0 && <span className="bg-primary text-on-primary text-[10px] font-semibold px-1.5 min-w-[18px] text-center num" aria-label={`${c.unread} unread`}>{c.unread}</span>}
-                      </button>
-                    ))}
+                  <div key={g.kind} className="mb-3">
+                    <h2 className="px-4 h-7 flex items-center label-caps">{g.label}</h2>
+                    <ul>
+                      {list.map((c) => (
+                        <li key={c.id}>
+                          <ConversationItem c={c} active={c.id === channelId} onSelect={() => select(c.id)} />
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 );
               })}
-              {channels.data?.length === 0 && <div className="px-3 text-muted text-[12px]">No conversations yet.</div>}
+              {channels.data && shown.length === 0 && (
+                <div className="px-4 text-muted text-[13px]">{channels.data.length === 0 ? "No conversations yet." : `No conversations match “${filter}”.`}</div>
+              )}
             </>
           )}
         </div>
       </aside>
+      <div className="border-l border-line flex"><Resizer width={sideW} onChange={setSideW} min={sideLim.min} max={sideLim.max} label="Resize conversation list" /></div>
 
       {/* thread */}
-      <section className="flex-1 min-w-0 flex">
+      <section className="flex-1 min-w-0 flex" aria-label="Conversation">
         {current ? <Thread key={current.id} channel={current} /> : (
-          <div className="flex-1 flex items-center justify-center text-muted text-[12px]">{channels.isLoading ? "Loading…" : "Select a conversation."}</div>
+          <div className="flex-1 flex items-center justify-center text-muted text-[13.5px]">{channels.isLoading ? "Loading…" : "Select a conversation."}</div>
         )}
       </section>
 
       <NewDirect open={dmOpen} onClose={() => setDmOpen(false)} onOpened={(id) => { setDmOpen(false); select(id); }} />
       <NewGroup open={groupOpen} onClose={() => setGroupOpen(false)} onCreated={(id) => { setGroupOpen(false); select(id); }} />
     </div>
+  );
+}
+
+function ConversationItem({ c, active, onSelect }: { c: any; active: boolean; onSelect: () => void }) {
+  const unread = c.unread > 0;
+  const lm = c.last_message;
+  return (
+    <button type="button" onClick={onSelect} aria-current={active ? "true" : undefined}
+      className={cx("w-full text-left pl-4 pr-3 py-2 flex items-center gap-3 hover:bg-surface", active && "bg-surface-2 hover:bg-surface-2")}>
+      {c.kind === "direct" ? <Avatar name={c.name} size={32} /> : (
+        <span className="h-8 w-8 rounded-full bg-surface-2 border border-line inline-flex items-center justify-center text-muted shrink-0" aria-hidden>{groupIcon(c.kind)}</span>
+      )}
+      <span className="flex-1 min-w-0">
+        <span className="flex items-baseline gap-2">
+          <span className={cx("flex-1 truncate text-[14px]", unread ? "font-semibold text-ink" : "font-medium")}>{c.name}</span>
+          {lm && <span className={cx("text-[12px] num shrink-0", unread ? "text-ink font-medium" : "text-muted")}>{shortWhen(lm.at)}</span>}
+        </span>
+        <span className="flex items-center gap-2">
+          <span className={cx("flex-1 truncate text-[12.5px]", unread ? "text-ink" : "text-muted")}>
+            {lm ? <>{c.kind !== "direct" && lm.user ? `${lm.user}: ` : ""}{lm.body}</> : <span className="italic">No messages yet</span>}
+          </span>
+          {unread && (
+            <span className="bg-primary text-on-primary text-[12px] font-semibold px-1.5 min-w-[20px] h-[20px] leading-[20px] rounded-full text-center num shrink-0">
+              {c.unread > 99 ? "99+" : c.unread}<span className="sr-only"> unread</span>
+            </span>
+          )}
+        </span>
+      </span>
+    </button>
   );
 }
 
@@ -140,7 +192,9 @@ function Thread({ channel }: { channel: any }) {
   const lastIdRef = useRef(0);
   lastIdRef.current = lastId;
 
-  const members = useQuery({ queryKey: ["chat-members", cid], queryFn: () => get<any[]>(`/chat/channels/${cid}/members`) });
+  // presence comes from the live hub at request time; refresh it periodically while connected
+  const members = useQuery({ queryKey: ["chat-members", cid], queryFn: () => get<any[]>(`/chat/channels/${cid}/members`),
+    refetchInterval: connected ? 60_000 : false });
   const pinned = useQuery({ queryKey: ["chat-pinned", cid], queryFn: () => get<any[]>(`/chat/channels/${cid}/pinned`) });
   const pinnedIds = useMemo(() => new Set((pinned.data ?? []).map((m) => m.id)), [pinned.data]);
   const memberById = useMemo(() => new Map((members.data ?? []).map((m) => [m.id, m])), [members.data]);
@@ -240,57 +294,92 @@ function Thread({ channel }: { channel: any }) {
     onError: (e) => toast.error(errMsg(e)),
   });
   const [replyTo, setReplyTo] = useState<any>(null);
+  const [deleteTarget, setDeleteTarget] = useState<any>(null);
+  const [flash, setFlash] = useState<number | null>(null);
   const readOnly = channel.kind === "announcement" && !has("announcements.post");
   const typingNames = Object.keys(typing).map((u) => memberById.get(Number(u))?.name).filter(Boolean);
   const isPinned = (m: any) => (pinned.data ? pinnedIds.has(m.id) : m.pinned);
   // "seen by" for my latest message
   const myLast = [...msgs].reverse().find((m) => m.user?.id === myId && !m.deleted);
   const seenBy = myLast ? receipts.filter((r) => r.last_read_message_id >= myLast.id).map((r) => r.user?.name) : [];
+  const loadedIds = useMemo(() => new Set(msgs.map((m) => m.id)), [msgs]);
+  const jumpTo = (id: number) => {
+    const el = document.getElementById(`msg-${id}`);
+    if (!el) return;
+    stick.current = false;
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    setFlash(id);
+    setTimeout(() => setFlash((f) => (f === id ? null : f)), 1600);
+  };
+  // Presence is only shown when it is known: from the members endpoint (live hub) while our own connection is up.
+  const other = channel.kind === "direct" ? (members.data ?? []).find((u) => u.id === channel.other_user?.id) : null;
+  const otherOnline: boolean | undefined = other && connected ? !!other.online : undefined;
+  const onlineCount = connected && members.data ? members.data.filter((u) => u.online).length : null;
 
   return (
     <div className="flex-1 flex min-w-0">
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-11 border-b border-line px-4 flex items-center gap-2">
+        <header className="min-h-[60px] py-2 border-b border-line px-5 flex items-center gap-3">
+          {channel.kind === "direct" ? <Avatar name={channel.name} size={36} online={otherOnline} /> : (
+            <span className="h-9 w-9 rounded-full bg-surface-2 border border-line inline-flex items-center justify-center text-muted shrink-0" aria-hidden>{groupIcon(channel.kind)}</span>
+          )}
           <div className="flex-1 min-w-0">
-            <div className="font-semibold truncate">{channel.name}</div>
-            <div className="text-[11px] text-muted">
-              {channel.kind === "direct" ? channel.other_user?.designation || "Direct message" : `${channel.member_count} members`}
-              {channel.project_id && <> · <Link className="hover:underline" to={`/projects/${channel.project_id}`}>Open project</Link></>}
-              {channel.task_id && <> · <Link className="hover:underline" to={`/tasks/${channel.task_id}`}>Open task</Link></>}
+            <h2 className="t-section truncate">{channel.name}</h2>
+            <div className="text-[12.5px] text-muted truncate">
+              {channel.kind === "direct"
+                ? <>{otherOnline !== undefined && <>{otherOnline ? "Online" : "Offline"} · </>}{channel.other_user?.designation || "Direct message"}</>
+                : <><span className="num">{channel.member_count}</span> members{onlineCount !== null && <> · <span className="num">{onlineCount}</span> online</>}</>}
+              {channel.project_id && <> · <Link className="hover:underline text-ink" to={`/projects/${channel.project_id}`}>Open project</Link></>}
+              {channel.task_id && <> · <Link className="hover:underline text-ink" to={`/tasks/${channel.task_id}`}>Open task</Link></>}
             </div>
           </div>
-          <Button size="sm" variant={side === "pinned" ? "default" : "ghost"} icon={<Pin size={12} />} onClick={() => setSide(side === "pinned" ? "none" : "pinned")}>
-            Pinned{pinned.data?.length ? ` ${pinned.data.length}` : ""}
+          <Button variant={side === "pinned" ? "default" : "ghost"} aria-pressed={side === "pinned"} icon={<Pin size={15} />}
+            onClick={() => setSide(side === "pinned" ? "none" : "pinned")}>
+            Pinned{pinned.data?.length ? <span className="num text-muted">{pinned.data.length}</span> : null}
           </Button>
-          <Button size="sm" variant={side === "members" ? "default" : "ghost"} icon={<Users size={12} />} onClick={() => setSide(side === "members" ? "none" : "members")}>Members</Button>
+          <Button variant={side === "members" ? "default" : "ghost"} aria-pressed={side === "members"} icon={<Users size={15} />}
+            onClick={() => setSide(side === "members" ? "none" : "members")}>
+            Members<span className="num text-muted">{channel.member_count}</span>
+          </Button>
         </header>
-        <div ref={scroller} onScroll={onScroll} className="flex-1 overflow-y-auto px-4 py-3" role="log" aria-live="polite" aria-label="Messages">
+        <div ref={scroller} onScroll={onScroll} className="flex-1 overflow-y-auto px-5 py-4" role="log" aria-live="polite" aria-label="Messages">
           {loading ? <Spinner /> : error ? <ErrorBox error={error} /> : (
-            <>
+            <div className="max-w-[980px]">
               {hasMore ? (
-                <div className="text-center mb-2"><Button size="sm" variant="ghost" disabled={loadingOlder} onClick={loadOlder}>{loadingOlder ? "Loading…" : "Load earlier messages"}</Button></div>
-              ) : msgs.length > 0 && <div className="text-center text-[11px] text-muted mb-3">Beginning of conversation</div>}
-              {msgs.length === 0 && <Empty>No messages yet. Say hello.</Empty>}
+                <div className="text-center mb-3"><Button variant="ghost" loading={loadingOlder} onClick={loadOlder}>{loadingOlder ? "Loading…" : "Load earlier messages"}</Button></div>
+              ) : msgs.length > 0 && <div className="text-center text-[12.5px] text-muted mb-4">Beginning of conversation</div>}
+              {msgs.length === 0 && <Empty icon={<MessageSquarePlus size={22} />}>No messages yet. Say hello.</Empty>}
               {msgs.map((m, i) => {
                 const prev = msgs[i - 1];
-                const newDay = !prev || fmtDate(prev.created_at) !== fmtDate(m.created_at);
-                const grouped = !newDay && prev && prev.user?.id === m.user?.id && !m.reply_to && new Date(m.created_at).getTime() - new Date(prev.created_at).getTime() < 5 * 60_000;
+                const newDay = !prev || dayKey(prev.created_at) !== dayKey(m.created_at);
+                const grouped = !newDay && prev && !prev.deleted && prev.user?.id === m.user?.id && !m.reply_to &&
+                  new Date(m.created_at).getTime() - new Date(prev.created_at).getTime() < 5 * 60_000;
                 return (
                   <Fragment key={m.id}>
-                    {newDay && <div className="text-center text-[11px] text-muted my-2 label-caps">{fmtDate(m.created_at)}</div>}
+                    {newDay && (
+                      <div role="separator" aria-label={dayLabel(m.created_at)} className="flex items-center gap-3 my-4">
+                        <span className="flex-1 border-t border-line" />
+                        <span className="text-[12.5px] font-medium text-muted">{dayLabel(m.created_at)}</span>
+                        <span className="flex-1 border-t border-line" />
+                      </div>
+                    )}
                     <MessageRow m={m} grouped={!!grouped} mine={m.user?.id === myId} pinned={isPinned(m)} myUsername={me?.user.username}
-                      onPin={() => pin.mutate(m.id)} onDelete={() => { if (confirm("Delete this message?")) remove.mutate(m.id); }}
+                      highlight={flash === m.id} pinBusy={pin.isPending && pin.variables === m.id}
+                      onJump={m.reply_to && loadedIds.has(m.reply_to.id) ? () => jumpTo(m.reply_to.id) : undefined}
+                      onPin={() => pin.mutate(m.id)} onDelete={() => setDeleteTarget(m)}
                       onReply={readOnly ? undefined : () => setReplyTo(m)} />
                   </Fragment>
                 );
               })}
-              {seenBy.length > 0 && <div className="text-right text-[10.5px] text-muted mt-1">Seen by {seenBy.join(", ")}</div>}
-            </>
+              {seenBy.length > 0 && <div className="text-right text-[12px] text-muted mt-1">Seen by {seenBy.join(", ")}</div>}
+            </div>
           )}
         </div>
-        <div className="h-5 px-4 text-[11px] text-muted">{typingNames.length > 0 && `${typingNames.join(", ")} ${typingNames.length > 1 ? "are" : "is"} typing…`}</div>
+        <div className="h-6 px-5 text-[12.5px] text-muted flex items-center" aria-live="polite">
+          {typingNames.length > 0 && `${typingNames.join(", ")} ${typingNames.length > 1 ? "are" : "is"} typing…`}
+        </div>
         {readOnly ? (
-          <div className="border-t border-line px-4 py-3 text-[12px] text-muted">Only authorized staff can post announcements.</div>
+          <div className="border-t border-line px-5 py-4 text-[13px] text-muted">Only authorized staff can post announcements.</div>
         ) : (
           <Composer cid={cid} members={members.data ?? []} replyTo={replyTo} clearReply={() => setReplyTo(null)}
             onSent={(m) => { stick.current = true; setMsgs((cur) => cur.some((x) => x.id === m.id) ? cur : [...cur, m]); }}
@@ -298,32 +387,55 @@ function Thread({ channel }: { channel: any }) {
         )}
       </div>
       {side !== "none" && (
-        <aside className="w-64 shrink-0 border-l border-line flex flex-col min-h-0">
-          <div className="h-11 px-3 border-b border-line flex items-center justify-between">
-            <span className="label-caps !text-ink">{side === "pinned" ? "Pinned messages" : "Members"}</span>
-            <button aria-label="Close panel" onClick={() => setSide("none")} className="p-1 hover:bg-surface"><X size={13} /></button>
+        <aside className="w-72 shrink-0 border-l border-line flex flex-col min-h-0" aria-label={side === "pinned" ? "Pinned messages" : "Members"}>
+          <div className="min-h-[60px] pl-4 pr-2 border-b border-line flex items-center justify-between">
+            <h2 className="t-section">{side === "pinned" ? "Pinned messages" : "Members"}</h2>
+            <IconButton label="Close panel" tipPos="left" onClick={() => setSide("none")}><X size={17} /></IconButton>
           </div>
-          <div className="flex-1 overflow-y-auto p-2 space-y-2">
-            {side === "members" && (members.isLoading ? <Spinner /> : (members.data ?? []).map((u) => (
-              <div key={u.id} className="flex items-center gap-2">
-                <Avatar name={u.name} />
-                <div className="flex-1 min-w-0">
-                  <div className="truncate text-[12.5px]">{u.name}{u.id === myId && <span className="text-muted"> (you)</span>}</div>
-                  <div className="truncate text-[11px] text-muted">@{u.username}{u.designation ? ` · ${u.designation}` : ""}</div>
-                </div>
-                <span className={cx("w-2 h-2 rounded-full", u.online ? "bg-ok" : "bg-line-strong")} title={u.online ? "Online" : "Offline"} />
-              </div>
-            )))}
-            {side === "pinned" && (pinned.isLoading ? <Spinner /> : (pinned.data ?? []).length === 0 ? <Empty>No pinned messages.</Empty> : pinned.data!.map((m) => (
-              <div key={m.id} className="border border-line p-2 text-[12px]">
-                <div className="text-[11px] text-muted mb-0.5">{m.user?.name} · {fmtDateTime(m.created_at)}</div>
-                <div className="whitespace-pre-wrap break-words">{m.body}</div>
-                <button className="text-[11px] text-muted hover:underline mt-1" onClick={() => pin.mutate(m.id)}>Unpin</button>
-              </div>
-            )))}
+          <div className="flex-1 overflow-y-auto p-3 space-y-1">
+            {side === "members" && (members.isLoading ? <Spinner /> : members.error ? <ErrorBox error={members.error} /> : (
+              <>
+                {!connected && <p className="text-[12.5px] text-muted px-1 pb-2">Online status is hidden while live updates are disconnected.</p>}
+                <ul className="space-y-1">
+                  {(members.data ?? []).map((u) => (
+                    <li key={u.id} className="flex items-center gap-2.5 px-1 py-1.5">
+                      <Avatar name={u.name} size={32} online={connected ? !!u.online : undefined} />
+                      <div className="flex-1 min-w-0">
+                        <div className="truncate text-[13.5px]">{u.name}{u.id === myId && <span className="text-muted"> (you)</span>}</div>
+                        <div className="truncate text-[12px] text-muted">
+                          {connected && u.online && <span className="text-ok font-medium">Online · </span>}@{u.username}{u.designation ? ` · ${u.designation}` : ""}
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ))}
+            {side === "pinned" && (pinned.isLoading ? <Spinner /> : (pinned.data ?? []).length === 0 ? <Empty icon={<Pin size={20} />}>No pinned messages.</Empty> : (
+              <ul className="space-y-2">
+                {pinned.data!.map((m) => (
+                  <li key={m.id} className="border border-line rounded-sm p-3 text-[13.5px]">
+                    <div className="text-[12px] text-muted mb-1"><span className="text-ink font-medium">{m.user?.name}</span> · <span className="num">{fmtDateTime(m.created_at)}</span></div>
+                    <div className="whitespace-pre-wrap break-words">{m.body}</div>
+                    <div className="flex gap-1 mt-2">
+                      {loadedIds.has(m.id) && <Button size="sm" variant="ghost" onClick={() => jumpTo(m.id)}>Show in conversation</Button>}
+                      <Button size="sm" variant="ghost" icon={<PinOff size={13} />} loading={pin.isPending && pin.variables === m.id} onClick={() => pin.mutate(m.id)}>Unpin</Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ))}
           </div>
         </aside>
       )}
+      <Modal open={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Delete message?" footer={<>
+        <Button onClick={() => setDeleteTarget(null)}>Cancel</Button>
+        <Button variant="danger" icon={<Trash2 size={15} />} loading={remove.isPending}
+          onClick={() => remove.mutate(deleteTarget.id, { onSettled: () => setDeleteTarget(null) })}>Delete message</Button>
+      </>}>
+        <p>The message will be replaced with “Message deleted” for everyone in this conversation.</p>
+        {deleteTarget?.body && <blockquote className="border-l-2 border-line-strong pl-3 text-muted text-[13.5px] line-clamp-4 whitespace-pre-wrap">{deleteTarget.body}</blockquote>}
+      </Modal>
     </div>
   );
 }
@@ -335,41 +447,61 @@ function renderBody(body: string, myUsername?: string) {
     : <Fragment key={i}>{p}</Fragment>);
 }
 
-function MessageRow({ m, grouped, mine, pinned, myUsername, onPin, onDelete, onReply }: {
-  m: any; grouped: boolean; mine: boolean; pinned: boolean; myUsername?: string; onPin: () => void; onDelete: () => void; onReply?: () => void;
+function MessageRow({ m, grouped, mine, pinned, myUsername, highlight, pinBusy, onPin, onDelete, onReply, onJump }: {
+  m: any; grouped: boolean; mine: boolean; pinned: boolean; myUsername?: string; highlight?: boolean; pinBusy?: boolean;
+  onPin: () => void; onDelete: () => void; onReply?: () => void; onJump?: () => void;
 }) {
   return (
-    <div className={cx("group flex gap-2 px-1 -mx-1 hover:bg-surface", grouped ? "py-0.5" : "pt-2 pb-0.5")}>
-      <div className="w-[26px] shrink-0">{!grouped && <Avatar name={m.user?.name} size={26} />}</div>
+    <div id={`msg-${m.id}`} className={cx("group relative flex gap-3 px-2 -mx-2 rounded-sm transition-colors hover:bg-surface focus-within:bg-surface",
+      grouped ? "py-0.5" : "pt-2.5 pb-0.5 mt-1", highlight && "!bg-warn-bg")}>
+      <div className="w-8 shrink-0">
+        {grouped
+          ? <span className="block pt-0.5 text-[12px] leading-[21px] text-muted num opacity-0 group-hover:opacity-100 group-focus-within:opacity-100" aria-hidden>{fmtTime(m.created_at)}</span>
+          : <Avatar name={m.user?.name} size={32} />}
+      </div>
       <div className="flex-1 min-w-0">
-        {!grouped && (
-          <div className="text-[12px]"><span className="font-semibold">{m.user?.name ?? "—"}</span> <span className="text-muted num">{fmtTime(m.created_at)}</span>
-            {m.edited_at && <span className="text-muted"> (edited)</span>}</div>
+        {!grouped ? (
+          <div className="flex items-baseline gap-2">
+            <span className="font-semibold text-[14px]">{m.user?.name ?? "—"}{mine && <span className="sr-only"> (you)</span>}</span>
+            <time className="text-[12px] text-muted num" dateTime={m.created_at} title={fmtDateTime(m.created_at)}>{fmtTime(m.created_at)}</time>
+            {m.edited_at && <span className="text-[12px] text-muted">(edited)</span>}
+          </div>
+        ) : <span className="sr-only">{m.user?.name} at {fmtTime(m.created_at)}:</span>}
+        {m.reply_to && (() => {
+          const inner = (
+            <>
+              <Reply size={13} className="shrink-0 mt-0.5 -scale-x-100" aria-hidden />
+              <span className="min-w-0 truncate"><span className="font-medium text-ink">Reply to {m.reply_to.user}</span> · {m.reply_to.body}</span>
+            </>
+          );
+          return onJump
+            ? <button type="button" onClick={onJump} className="flex gap-1.5 items-start max-w-full text-left border-l-2 border-line-strong pl-2 my-1 text-[12.5px] text-muted hover:text-ink">{inner}</button>
+            : <div className="flex gap-1.5 items-start border-l-2 border-line-strong pl-2 my-1 text-[12.5px] text-muted">{inner}</div>;
+        })()}
+        {m.reply_to_id && !m.reply_to && (
+          <div className="flex gap-1.5 items-center border-l-2 border-line pl-2 my-1 text-[12.5px] text-muted italic"><Reply size={13} className="-scale-x-100" aria-hidden />Reply to a message that is no longer available</div>
         )}
-        {m.reply_to && (
-          <div className="border-l-2 border-line-strong pl-2 text-[11.5px] text-muted my-0.5 truncate">↪ {m.reply_to.user}: {m.reply_to.body}</div>
-        )}
-        {m.deleted ? <div className="text-muted italic text-[12px]">Message deleted</div> : (
-          <div className="whitespace-pre-wrap break-words">{renderBody(m.body, myUsername)}</div>
+        {m.deleted ? <div className="text-muted italic text-[13px]">Message deleted</div> : (
+          <div className="whitespace-pre-wrap break-words text-[14px] leading-[1.5]">{renderBody(m.body, myUsername)}</div>
         )}
         {!m.deleted && (m.attachments ?? []).length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mt-1">
+          <div className="flex flex-wrap gap-2 mt-1.5">
             {m.attachments.map((a: any) => (
-              <span key={a.file_id} className="inline-flex items-center gap-1 border border-line px-1.5 h-6 text-[11.5px] bg-bg">
-                <Paperclip size={11} className="text-muted" />
-                {a.has_access ? <Link to={`/files?file=${a.file_id}`} className="hover:underline">{a.name}</Link> : <span className="text-muted">{a.name}</span>}
-                {a.can_download && <button aria-label={`Download ${a.name}`} onClick={() => download(`/files/${a.file_id}/download`)}><Download size={11} /></button>}
+              <span key={a.file_id} className="inline-flex items-center gap-1.5 border border-line rounded-sm pl-2 pr-1 h-8 text-[13px] bg-bg max-w-full">
+                <Paperclip size={13} className="text-muted shrink-0" aria-hidden />
+                {a.has_access ? <Link to={`/files?file=${a.file_id}`} className="hover:underline truncate">{a.name}</Link> : <span className="text-muted truncate">{a.name}</span>}
+                {a.can_download && <IconButton label={`Download ${a.name}`} className="h-7 w-7" onClick={() => download(`/files/${a.file_id}/download`)}><Download size={13} /></IconButton>}
               </span>
             ))}
           </div>
         )}
-        {pinned && !m.deleted && <Badge>Pinned</Badge>}
+        {pinned && !m.deleted && <div className="mt-1"><Badge icon={<Pin size={11} aria-hidden />}>Pinned</Badge></div>}
       </div>
       {!m.deleted && (
-        <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 flex items-start gap-0.5 shrink-0">
-          {onReply && <button aria-label="Reply" title="Reply" className="p-1 hover:bg-surface-2" onClick={onReply}><Reply size={12} /></button>}
-          <button aria-label={pinned ? "Unpin" : "Pin"} title={pinned ? "Unpin" : "Pin"} className="p-1 hover:bg-surface-2" onClick={onPin}><Pin size={12} /></button>
-          {mine && <button aria-label="Delete message" title="Delete" className="p-1 hover:bg-surface-2 text-danger" onClick={onDelete}><Trash2 size={12} /></button>}
+        <div className="absolute -top-3 right-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 flex items-center bg-bg border border-line-strong rounded-sm shadow-sm">
+          {onReply && <IconButton label="Reply" className="h-8 w-8" onClick={onReply}><Reply size={15} /></IconButton>}
+          <IconButton label={pinned ? "Unpin" : "Pin"} className="h-8 w-8" disabled={pinBusy} onClick={onPin}>{pinned ? <PinOff size={15} /> : <Pin size={15} />}</IconButton>
+          {mine && <IconButton label="Delete message" tipPos="left" className="h-8 w-8 !text-danger" onClick={onDelete}><Trash2 size={15} /></IconButton>}
         </div>
       )}
     </div>
@@ -409,39 +541,46 @@ function Composer({ cid, members, replyTo, clearReply, onSent, onTyping }: {
     setBody(v); setMention(null);
     requestAnimationFrame(() => ta.current?.focus());
   };
-  const canSend = (body.trim() || files.length) && !sendM.isPending;
+  const canSend = !!(body.trim() || files.length) && !sendM.isPending;
   return (
-    <div className="border-t border-line p-3 space-y-2 relative">
+    <div className="border-t border-line px-5 py-3 space-y-2 relative">
       {replyTo && (
-        <div className="flex items-center gap-2 text-[11.5px] text-muted border-l-2 border-line-strong pl-2">
-          <span className="flex-1 truncate">Replying to {replyTo.user?.name}: {replyTo.body}</span>
-          <button aria-label="Cancel reply" onClick={clearReply}><X size={12} /></button>
+        <div className="flex items-center gap-2 text-[12.5px] text-muted border-l-2 border-line-strong pl-2">
+          <Reply size={13} className="-scale-x-100 shrink-0" aria-hidden />
+          <span className="flex-1 truncate">Replying to <span className="font-medium text-ink">{replyTo.user?.name}</span>: {replyTo.body}</span>
+          <IconButton label="Cancel reply" tipPos="left" className="h-8 w-8" onClick={clearReply}><X size={15} /></IconButton>
         </div>
       )}
       {attach && (
-        <div className="border border-line p-2">
-          <div className="label-caps mb-1">Link files you can access</div>
+        <div className="border border-line rounded-sm p-3">
+          <div className="text-[13px] font-medium mb-1.5">Link files you can access</div>
           <FilePicker value={files} onChange={setFiles} />
-          <div className="text-[11px] text-muted mt-1">Members without access to a file will see it as restricted.</div>
+          <div className="text-[12.5px] text-muted mt-1.5">Members without access to a file will see it as restricted.</div>
         </div>
       )}
-      {!attach && files.length > 0 && <div className="text-[11.5px] text-muted">{files.length} file(s) attached</div>}
+      {!attach && files.length > 0 && (
+        <div className="text-[12.5px] text-muted flex items-center gap-1.5"><Paperclip size={13} aria-hidden />{files.length} {files.length === 1 ? "file" : "files"} attached
+          <button type="button" className="underline hover:text-ink" onClick={() => setAttach(true)}>Edit</button></div>
+      )}
       {candidates.length > 0 && (
-        <ul className="absolute bottom-full left-3 mb-1 w-64 bg-bg border border-line-strong shadow-sm z-10" role="listbox" aria-label="Mention suggestions">
+        <ul className="absolute bottom-full left-5 mb-1 w-72 bg-bg border border-line-strong rounded-sm shadow-md z-10 py-1" role="listbox" aria-label="Mention suggestions">
           {candidates.map((u, i) => (
             <li key={u.id} role="option" aria-selected={i === hi}>
               <button type="button" onMouseDown={(e) => { e.preventDefault(); pick(u); }}
-                className={cx("w-full text-left px-2 py-1 text-[12px] flex gap-2", i === hi ? "bg-surface-2" : "hover:bg-surface")}>
-                <span className="font-semibold">@{u.username}</span><span className="text-muted truncate">{u.name}</span>
+                className={cx("w-full text-left px-3 h-9 text-[13.5px] flex items-center gap-2", i === hi ? "bg-surface-2" : "hover:bg-surface")}>
+                <Avatar name={u.name} size={22} /><span className="font-semibold">@{u.username}</span><span className="text-muted truncate">{u.name}</span>
               </button>
             </li>
           ))}
         </ul>
       )}
+      <span id="composer-help" className="sr-only">Enter sends the message. Shift+Enter adds a new line. Type @ to mention someone.</span>
       <div className="flex gap-2 items-end">
-        <Button size="sm" variant={attach ? "default" : "ghost"} aria-label="Attach files" title="Attach files" onClick={() => setAttach(!attach)}><Paperclip size={13} /></Button>
-        <textarea ref={ta} aria-label="Message" placeholder="Write a message… (Enter to send, Shift+Enter for a new line, @ to mention)"
-          className="w-full px-2 py-1.5 border border-line-strong rounded-sm bg-bg text-[13px] min-h-[38px] max-h-40 flex-1" rows={1} value={body}
+        <IconButton label={attach ? "Hide file picker" : "Attach files"} aria-pressed={attach} className={cx("border shrink-0", attach ? "border-line-strong bg-surface" : "border-transparent")}
+          onClick={() => setAttach(!attach)}><Paperclip size={17} /></IconButton>
+        <textarea ref={ta} aria-label="Message" placeholder="Write a message… (@ to mention)"
+          title="Enter to send, Shift+Enter for a new line, @ to mention someone" aria-describedby="composer-help"
+          className="w-full px-3 py-2 border border-line-strong rounded-sm bg-bg text-[14px] min-h-[40px] max-h-40 flex-1 placeholder:text-muted" rows={1} value={body}
           onChange={(e) => update(e.target.value, e.target.selectionStart)}
           onKeyDown={(e) => {
             if (candidates.length) {
@@ -452,7 +591,7 @@ function Composer({ cid, members, replyTo, clearReply, onSent, onTyping }: {
             }
             if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (canSend) sendM.mutate(); }
           }} />
-        <Button variant="primary" disabled={!canSend} onClick={() => sendM.mutate()}>Send</Button>
+        <Button variant="primary" className="h-10" icon={<Send size={15} />} disabled={!body.trim() && !files.length} loading={sendM.isPending} onClick={() => sendM.mutate()}>Send</Button>
       </div>
     </div>
   );
@@ -469,8 +608,8 @@ function NewDirect({ open, onClose, onOpened }: { open: boolean; onClose: () => 
     onError: (e) => toast.error(errMsg(e)),
   });
   return (
-    <Modal open={open} onClose={onClose} title="New direct message" footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!uid || m.isPending} onClick={() => m.mutate()}>Open conversation</Button></>}>
-      <Field label="Colleague"><UserSelect value={uid} onChange={setUid} exclude={me ? [me.user.id] : []} /></Field>
+    <Modal open={open} onClose={onClose} title="New direct message" footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!uid} loading={m.isPending} onClick={() => m.mutate()}>Open conversation</Button></>}>
+      <Field label="Colleague" required><UserSelect value={uid} onChange={setUid} exclude={me ? [me.user.id] : []} /></Field>
     </Modal>
   );
 }
@@ -490,20 +629,20 @@ function NewGroup({ open, onClose, onCreated }: { open: boolean; onClose: () => 
   });
   const ready = name.trim() && (kind !== "department" || dep);
   return (
-    <Modal open={open} onClose={onClose} title="New group conversation" footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!ready || m.isPending} onClick={() => m.mutate()}>Create</Button></>}>
-      <Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} maxLength={160} /></Field>
+    <Modal open={open} onClose={onClose} title="New group conversation" footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!ready} loading={m.isPending} onClick={() => m.mutate()}>Create</Button></>}>
+      <Field label="Name" required><Input value={name} onChange={(e) => setName(e.target.value)} maxLength={160} /></Field>
       {has("employees.manage") && (
         <Field label="Type"><Select value={kind} onChange={(e) => setKind(e.target.value)} options={[{ value: "group", label: "Group" }, { value: "department", label: "Department channel" }]} /></Field>
       )}
       {kind === "department" && (
-        <Field label="Department" hint="Everyone in the department is added automatically.">
+        <Field label="Department" required hint="Everyone in the department is added automatically.">
           <Select value={dep ?? ""} onChange={(e) => setDep(e.target.value ? Number(e.target.value) : null)} options={(deps.data ?? []).map((d) => ({ value: d.id, label: d.name }))} placeholder="Select department…" />
         </Field>
       )}
       <Field label={kind === "department" ? "Additional members" : "Members"}>
         <MultiUserSelect value={users} onChange={setUsers} filter={(u) => u.id !== me?.user.id} />
       </Field>
-      <div className="text-[11px] text-muted">Task conversations are started from the task page.</div>
+      <p className="text-[12.5px] text-muted">Task conversations are started from the task page.</p>
     </Modal>
   );
 }

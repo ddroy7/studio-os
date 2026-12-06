@@ -4,6 +4,45 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.1] — 2026-12-06
+
+Pilot UI/UX refinement. No database schema change; no change to permissions or approval rules. 0.1.0 remains available unchanged.
+
+### Changed — design system
+- Typography scale: page titles 25px, section headings 16px, dashboard numbers 30px, body, inputs and sidebar 14px, tables 13.5px, secondary text 12.5px. Sentence case replaces most ALL-CAPS headings, table headers and form labels.
+- Spacing scale 4/8/12/16/24/32px; buttons and inputs are 36px high (32px only for inline row actions).
+- Functional status colours only (red = overdue/blocked/failed, amber = waiting/review, green = approved/done, gray = inactive), always paired with a text label and an icon; tinted badge backgrounds in light and dark themes.
+- Display density preference (Comfortable / Compact) under Account → Preferences, remembered on each computer.
+- Tables: sticky headers, sort indicators with `aria-sort`, right-aligned numbers, row hover, keyboard-openable rows, "n of m" filter count.
+- Forms: required and optional markers, inline validation messages, searchable dropdown (`SearchSelect`), buttons with loading state that block double submission.
+- Accessibility: skip-to-content link, visible focus rings, tooltips and accessible names on all icon-only buttons, dialogs with focus trap and focus return, keyboard navigation for tabs.
+
+### Changed — navigation
+- Sidebar regrouped into Workspace, Communication, People, Management and System; each section collapsible with the state remembered; icon-only mode with tooltips; counters for open tasks, approvals waiting for you, transfers to acknowledge and unread messages.
+
+### Changed — pages
+- **Dashboards**: administrator "Office overview" with clickable stat cards linked to the records they count, progress bars with values and a "Past target" flag, planning-only workload bars (over/near capacity in words), an attendance-today summary, and an optional Customize menu (show/hide and reorder sections, stored per browser). The employee dashboard hides empty sections behind a single "All clear" line.
+- **Calendar**: Month, Week and Agenda views (remembered), today highlighted, every event clickable, event types shown with icon and label.
+- **Projects**: table view by default with a remembered Table/Grid switch; grid cards use a neutral placeholder (no project images are shown because the backend does not serve cover images yet). The project workspace's 14 tabs are grouped into Overview, Team, Tasks, Schedule, Documents, Site, Operations and Communications; old `?tab=` links still work.
+- **Timeline**: Day/Week/Month zoom, sticky task column and header, today line, milestone diamonds, grouping by phase (only where phases have data) or status, status shown by pattern + icon + label, bars link to the task.
+- **Tasks**: clear status hierarchy and overdue marking; Kanban board shows only the transitions the API allows the user (no drag-and-drop, no path that skips review).
+- **Approvals**: tabs with counts per type, per-group empty states, row-level loading.
+- **Forms** (employee, client, consultant, settings, task): sections, required/optional markers, inline validation, searchable pickers, double-submit protection.
+- **File Explorer**: resizable folder tree, breadcrumbs, file-type icons (CAD/BIM, 3D, PDF, sheets, images, archives…), list and grid views, right-click / "More actions" menu with non-destructive actions only. Image thumbnails use the existing permission-checked preview endpoint (each preview is recorded in the file's access log); other types show their icon.
+- **Messenger**: avatars, unread counts, message grouping, day separators, reply quotes, resizable sidebar, online status only from the live connection.
+- Browser `confirm()`/`prompt()` dialogs replaced by accessible dialogs (transfer acknowledgement, message delete, storage exclude).
+
+### Added
+- `GET /api/nav/counts`: per-user sidebar counters built from the same permission-scoped queries as the corresponding pages (regression test included).
+
+### Fixed
+- `SHA256SUMS.txt` is now written with LF line endings on every OS, so `shasum -c` works on macOS/Linux.
+- Dialogs now focus their first field instead of the Close button.
+- Base CSS moved into `@layer base` so status border colours and primary-button text are no longer overridden.
+
+### Tests
+- 16 new frontend unit tests (status text+icon, required/optional fields, searchable select, double-submit guard, table sort/alignment, dialog focus, navigation groups, density) and a new end-to-end test (sidebar sections, collapse persistence, icon-only names, density). Totals: 46 backend, 26 unit, 6 end-to-end.
+
 ## [0.1.0] — 2026-12-06
 
 Initial release.

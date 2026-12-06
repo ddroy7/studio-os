@@ -3,8 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { get, patch, post } from "../../services/api";
 import { useAuth } from "../../hooks/useAuth";
-import { Button, Checkbox, Field, Input, Modal, Select, Textarea } from "../../components/ui";
-import { OnceSecret, useAct } from "./shared";
+import { Button, Checkbox, Field, Input, Modal, SearchSelect, Select, Textarea } from "../../components/ui";
+import { FormSection, OnceSecret, focusFirstInvalid, looksLikeEmail, useAct } from "./shared";
 
 export const EMP_TYPES = ["full_time", "part_time", "contractual", "temporary", "intern"];
 export const EMP_STATUSES = ["active", "on_leave", "resigned", "terminated", "inactive"];
@@ -29,6 +29,8 @@ export function EmployeeFormModal({ open, onClose, employee, onSaved }: {
   const [withAccount, setWithAccount] = useState(false);
   const [acct, setAcct] = useState({ username: "", role: "employee" });
   const [temp, setTemp] = useState<string | null>(null);
+  const [tried, setTried] = useState(false);
+  const [touched, setTouched] = useState<Set<string>>(new Set());
   const deps = useDepartments();
   const desig = useDesignations();
   const roles = useRoles();
@@ -38,6 +40,8 @@ export function EmployeeFormModal({ open, onClose, employee, onSaved }: {
   useEffect(() => {
     if (!open) return;
     setTemp(null);
+    setTried(false);
+    setTouched(new Set());
     setWithAccount(false);
     setAcct({ username: "", role: "employee" });
     if (employee) {
@@ -78,74 +82,109 @@ export function EmployeeFormModal({ open, onClose, employee, onSaved }: {
   });
 
   const showAccount = !editing || !employee?.user;
+  const uname = acct.username.trim();
+  const capNum = Number(f.weekly_capacity_hours);
+  const errors: Record<string, string | null> = {
+    full_name: !f.full_name.trim() ? "Enter the employee's full name." : null,
+    work_email: !looksLikeEmail(f.work_email) ? "Enter a valid e-mail address, e.g. name@office.com." : null,
+    personal_email: hr && !looksLikeEmail(f.personal_email) ? "Enter a valid e-mail address." : null,
+    weekly_capacity_hours: f.weekly_capacity_hours !== "" && (Number.isNaN(capNum) || capNum < 0 || capNum > 80)
+      ? "Use a number of hours between 0 and 80." : null,
+    username: withAccount && showAccount
+      ? (uname.length < 3 ? "Username needs at least 3 characters."
+        : !/^[A-Za-z0-9._-]+$/.test(uname) ? "Use only letters, digits, dot, underscore or hyphen." : null)
+      : null,
+  };
+  const invalid = Object.values(errors).some(Boolean);
+  // Errors appear once a field has been edited or after a save attempt (not on an untouched form).
+  const show = (k: string) => (tried || touched.has(k) ? errors[k] : null);
+  const touch = (k: string) => setTouched((t) => (t.has(k) ? t : new Set(t).add(k)));
+  const trySave = () => {
+    if (invalid) { setTried(true); focusFirstInvalid(); return; }
+    save.mutate();
+  };
+  const deptOpts = (deps.data ?? []).map((d) => ({ value: d.id, label: d.name }));
+  const desigOpts = [...new Set([...(desig.data ?? []), ...(f.designation ? [f.designation] : [])])].map((d) => ({ value: d, label: d }));
+  const mgrOpts = (emps.data ?? []).filter((e) => e.id !== employee?.id)
+    .map((e) => ({ value: e.id, label: e.full_name, sub: e.designation || undefined }));
+
   return (
     <Modal open={open} onClose={onClose} wide title={editing ? `Edit ${employee.full_name}` : "New employee"} footer={temp
       ? <Button variant="primary" onClick={onClose}>Done — I have recorded the password</Button>
       : <>
-        <Button onClick={onClose}>Cancel</Button>
-        <Button variant="primary" disabled={!f.full_name.trim() || save.isPending || (withAccount && acct.username.trim().length < 3)}
-          onClick={() => save.mutate()}>{save.isPending ? "Saving…" : editing ? "Save changes" : "Create employee"}</Button>
+        {tried && invalid && <span role="status" className="mr-auto self-center text-[12.5px] text-danger">Check the highlighted fields.</span>}
+        <Button onClick={onClose} disabled={save.isPending}>Cancel</Button>
+        <Button variant="primary" loading={save.isPending} onClick={trySave}>{editing ? "Save changes" : "Create employee"}</Button>
       </>}>
       {temp ? (
         <div className="space-y-3">
-          <p className="text-[13px]">Login account <b>{acct.username.trim().toLowerCase()}</b> created.</p>
+          <p className="text-[14px]">Login account <b>{acct.username.trim().toLowerCase()}</b> created.</p>
           <OnceSecret value={temp} />
         </div>
       ) : (
-        <>
-          <div className="grid sm:grid-cols-2 gap-3">
-            <Field label="Full name *"><Input value={f.full_name} onChange={set("full_name")} /></Field>
-            <Field label="Preferred name"><Input value={f.preferred_name} onChange={set("preferred_name")} /></Field>
-            <Field label="Designation">
-              <Select value={f.designation} onChange={set("designation")} placeholder="—"
-                options={[...new Set([...(desig.data ?? []), ...(f.designation ? [f.designation] : [])])].map((d) => ({ value: d, label: d }))} />
+        <form className="space-y-6" noValidate onSubmit={(e) => { e.preventDefault(); trySave(); }}>
+          <p className="text-[12.5px] text-muted"><span className="text-danger" aria-hidden>*</span> Required field</p>
+          <FormSection title="Profile">
+            <Field label="Full name" required error={show("full_name")}>
+              <Input value={f.full_name} onChange={set("full_name")} onBlur={() => touch("full_name")} aria-invalid={!!show("full_name") || undefined} />
             </Field>
-            <Field label="Department">
-              <Select value={f.department_id} onChange={set("department_id")} placeholder="—"
-                options={(deps.data ?? []).map((d) => ({ value: d.id, label: d.name }))} />
+            <Field label="Preferred name" optional><Input value={f.preferred_name} onChange={set("preferred_name")} /></Field>
+            <Field label="Designation" optional>
+              <SearchSelect options={desigOpts} value={f.designation} onChange={(v) => setF((s) => ({ ...s, designation: v }))} placeholder="Search designations…" />
+            </Field>
+            <Field label="Department" optional>
+              <SearchSelect options={deptOpts} value={f.department_id} onChange={(v) => setF((s) => ({ ...s, department_id: v }))} placeholder="Search departments…" />
             </Field>
             <Field label="Employment type"><Select value={f.employment_type} onChange={set("employment_type")} options={EMP_TYPES} /></Field>
             <Field label="Status"><Select value={f.status} onChange={set("status")} options={EMP_STATUSES} /></Field>
-            <Field label="Joining date"><Input type="date" value={f.joining_date} onChange={set("joining_date")} /></Field>
-            <Field label="Reporting manager">
-              <Select value={f.reporting_manager_id} onChange={set("reporting_manager_id")} placeholder="—"
-                options={(emps.data ?? []).filter((e) => e.id !== employee?.id).map((e) => ({ value: e.id, label: e.full_name }))} />
+            <Field label="Joining date" optional><Input type="date" value={f.joining_date} onChange={set("joining_date")} /></Field>
+            <Field label="Reporting manager" optional>
+              <SearchSelect options={mgrOpts} value={f.reporting_manager_id} onChange={(v) => setF((s) => ({ ...s, reporting_manager_id: v }))} placeholder="Search employees…" />
             </Field>
-            <Field label="Work email"><Input type="email" value={f.work_email} onChange={set("work_email")} /></Field>
-            <Field label="Work phone"><Input value={f.phone} onChange={set("phone")} /></Field>
-            <Field label="Weekly capacity (hours)" hint="Planning only — not a performance measure">
-              <Input type="number" min={0} max={80} value={f.weekly_capacity_hours} onChange={set("weekly_capacity_hours")} /></Field>
-            <Field label="Skills" hint="Comma separated"><Input value={f.skills} onChange={set("skills")} /></Field>
-            <Field label="Software" hint="Comma separated" className="sm:col-span-2"><Input value={f.software} onChange={set("software")} /></Field>
-          </div>
+          </FormSection>
+          <FormSection title="Work contact" className="border-t border-line pt-5">
+            <Field label="Work email" optional error={show("work_email")}>
+              <Input type="email" value={f.work_email} onChange={set("work_email")} onBlur={() => touch("work_email")} aria-invalid={!!show("work_email") || undefined} />
+            </Field>
+            <Field label="Work phone" optional><Input type="tel" value={f.phone} onChange={set("phone")} /></Field>
+          </FormSection>
+          <FormSection title="Planning and skills" className="border-t border-line pt-5">
+            <Field label="Weekly capacity (hours)" hint="Planning only — not a performance measure" error={show("weekly_capacity_hours")}>
+              <Input type="number" min={0} max={80} value={f.weekly_capacity_hours} onChange={set("weekly_capacity_hours")}
+                onBlur={() => touch("weekly_capacity_hours")} aria-invalid={!!show("weekly_capacity_hours") || undefined} /></Field>
+            <Field label="Skills" optional hint="Comma separated"><Input value={f.skills} onChange={set("skills")} /></Field>
+            <Field label="Software" optional hint="Comma separated" className="sm:col-span-2"><Input value={f.software} onChange={set("software")} /></Field>
+          </FormSection>
           {hr && (
-            <div className="border-t border-line pt-3 space-y-3">
-              <div className="label-caps">Restricted HR fields</div>
-              <div className="grid sm:grid-cols-2 gap-3">
-                <Field label="Personal phone"><Input value={f.personal_phone} onChange={set("personal_phone")} /></Field>
-                <Field label="Personal email"><Input value={f.personal_email} onChange={set("personal_email")} /></Field>
-                <Field label="Address" className="sm:col-span-2"><Textarea value={f.address} onChange={set("address")} /></Field>
-                <Field label="Emergency contact"><Textarea value={f.emergency_contact} onChange={set("emergency_contact")} /></Field>
-                <Field label="HR notes"><Textarea value={f.hr_notes} onChange={set("hr_notes")} /></Field>
-              </div>
-            </div>
+            <FormSection title="Restricted HR fields" className="border-t border-line pt-5"
+              description="Visible only to HR-authorised staff and the employee themself.">
+              <Field label="Personal phone" optional><Input type="tel" value={f.personal_phone} onChange={set("personal_phone")} /></Field>
+              <Field label="Personal email" optional error={show("personal_email")}>
+                <Input type="email" value={f.personal_email} onChange={set("personal_email")} onBlur={() => touch("personal_email")} aria-invalid={!!show("personal_email") || undefined} />
+              </Field>
+              <Field label="Address" optional className="sm:col-span-2"><Textarea value={f.address} onChange={set("address")} /></Field>
+              <Field label="Emergency contact" optional><Textarea value={f.emergency_contact} onChange={set("emergency_contact")} /></Field>
+              <Field label="HR notes" optional><Textarea value={f.hr_notes} onChange={set("hr_notes")} /></Field>
+            </FormSection>
           )}
           {showAccount && (
-            <div className="border-t border-line pt-3 space-y-3">
+            <div className="border-t border-line pt-5 space-y-3">
+              <h3 className="text-[15px] font-semibold">Login account</h3>
               <Checkbox label="Create a login account for this employee" checked={withAccount} onChange={setWithAccount} />
               {withAccount && (
-                <div className="grid sm:grid-cols-2 gap-3">
-                  <Field label="Username" hint="At least 3 characters; letters, digits, . _ -">
-                    <Input value={acct.username} onChange={(e) => setAcct({ ...acct, username: e.target.value })} autoComplete="off" /></Field>
-                  <Field label="Role">
+                <div className="grid sm:grid-cols-2 gap-x-4 gap-y-3">
+                  <Field label="Username" required error={show("username")} hint="At least 3 characters; letters, digits, . _ -">
+                    <Input value={acct.username} onChange={(e) => setAcct({ ...acct, username: e.target.value })} onBlur={() => touch("username")}
+                      autoComplete="off" aria-invalid={!!show("username") || undefined} /></Field>
+                  <Field label="Role" required>
                     <Select value={acct.role} onChange={(e) => setAcct({ ...acct, role: e.target.value })}
                       options={grantable.map((r) => ({ value: r.key, label: r.name }))} /></Field>
-                  <p className="sm:col-span-2 text-[11.5px] text-muted">A temporary password will be generated and shown once.</p>
+                  <p className="sm:col-span-2 text-[12.5px] text-muted">A temporary password will be generated and shown once.</p>
                 </div>
               )}
             </div>
           )}
-        </>
+        </form>
       )}
     </Modal>
   );

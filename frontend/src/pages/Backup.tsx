@@ -41,8 +41,8 @@ export default function Backup() {
             { key: "size", label: "Size", className: "num", render: (b: any) => fmtSize(b.size) },
             { key: "status", label: "Status", render: (b: any) => <Status value={b.status} /> },
             { key: "verified_at", label: "Verified", render: (b: any) => b.verified_at ? <span className="text-ok">{fmtDateTime(b.verified_at)}</span> : <span className="text-muted">not verified</span> },
-            { key: "sha256", label: "SHA-256", render: (b: any) => b.sha256 ? <code className="text-[11px]" title={b.sha256}>{b.sha256.slice(0, 16)}…</code> : "—" },
-            { key: "path", label: "File", render: (b: any) => <span className="text-[11.5px] break-all" title={b.path}>{b.path.split(/[\\/]/).pop()}</span> },
+            { key: "sha256", label: "SHA-256", render: (b: any) => b.sha256 ? <code className="text-[12px]" title={b.sha256}>{b.sha256.slice(0, 16)}…</code> : "—" },
+            { key: "path", label: "File", render: (b: any) => <span className="text-[12.5px] break-all" title={b.path}>{b.path.split(/[\\/]/).pop()}</span> },
             { key: "act", label: "", render: (b: any) => b.kind !== "restore_log" && b.status !== "failed" && b.status !== "deleted" && (
               <span className="flex gap-1">
                 <Button size="sm" variant="ghost" icon={<ShieldCheck size={13} />} disabled={busy} onClick={() => verify.mutate(b.id)}>Verify</Button>
@@ -53,7 +53,7 @@ export default function Backup() {
           ]} />
         )}
         {busy && <div className="text-muted text-[12px]">Working…</div>}
-        {!isSuper && <p className="text-[11.5px] text-muted">Restoring over the live database is limited to Super Administrators.</p>}
+        {!isSuper && <p className="text-[12.5px] text-muted">Restoring over the live database is limited to Super Administrators.</p>}
       </Page>
 
       <Modal open={!!result} onClose={() => setResult(null)} title={result?.title ?? ""} wide footer={<Button onClick={() => setResult(null)}>Close</Button>}>
@@ -81,7 +81,7 @@ function ResultView({ data }: { data: any }) {
         {data.ok ? <Badge tone="ok">OK</Badge> : <Badge tone="danger">Failed</Badge>}
         <span className="text-[13px]">{data.message}</span>
       </div>
-      {data.pre_restore_backup && <KV items={[["Pre-restore backup", <code className="text-[11.5px] break-all">{data.pre_restore_backup}</code>]]} />}
+      {data.pre_restore_backup && <KV items={[["Pre-restore backup", <code className="text-[12.5px] break-all">{data.pre_restore_backup}</code>]]} />}
       {counts && (
         <table className="ds">
           <thead><tr><th>Table</th><th className="text-right">In backup</th>{current && <th className="text-right">Current</th>}</tr></thead>

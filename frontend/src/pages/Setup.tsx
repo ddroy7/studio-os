@@ -54,7 +54,7 @@ export default function Setup() {
         </ol>
       </aside>
       <main className="p-10 max-w-2xl">
-        <div className="label-caps mb-1">First-run setup · step {step + 1} of {STEPS.length}</div>
+        <div className="text-[13px] text-muted mb-1">First-run setup · step {step + 1} of {STEPS.length}</div>
         <h1 className="text-[22px] font-semibold mb-6">{STEPS[step]}</h1>
 
         {step === 0 && (
@@ -136,7 +136,7 @@ export default function Setup() {
                 <p className="font-semibold">Setup complete.</p>
                 {result.demo && <p>Demo accounts were created with random passwords. A Super Administrator can view them in Settings → Demo data.</p>}
                 {result.restart_required && <p className="text-warn">Restart the server to activate office-network access: {result.lan_urls.join(", ")}</p>}
-                <div><div className="label-caps mb-1">Recommended next steps</div>
+                <div><div className="t-section mb-1">Recommended next steps</div>
                   <ol className="list-decimal pl-5 space-y-0.5">
                     <li>Create employee accounts (Employees → New).</li>
                     <li>Review detected project folders (Storage Management).</li>

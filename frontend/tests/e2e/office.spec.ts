@@ -89,3 +89,33 @@ test("wrong password is rejected with a readable message", async ({ page }) => {
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(page).toHaveURL(/\/login/);
 });
+
+test("sidebar groups, collapse state and density preference are remembered (v0.1.1)", async ({ page }) => {
+  await loginOk(page, "e2e.admin", adminPw);
+  const nav = page.getByRole("complementary", { name: "Main navigation" });
+  for (const s of ["Workspace", "Communication", "People", "Management", "System"])
+    await expect(page.getByRole("button", { name: new RegExp(`^${s}`, "i") })).toBeVisible();
+  // collapse a section, reload, still collapsed
+  await page.getByRole("button", { name: /^People/i }).click();
+  await expect(nav.getByRole("link", { name: "Attendance", exact: true })).toHaveCount(0);
+  await page.reload();
+  await expect(nav.getByRole("link", { name: "Attendance", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: /^People/i }).click();
+  await expect(nav.getByRole("link", { name: "Attendance", exact: true })).toBeVisible();
+  // icon-only sidebar keeps accessible names and survives reload
+  await page.getByRole("button", { name: "Collapse sidebar" }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Expand sidebar" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: /^File Explorer/ })).toBeVisible();
+  await page.getByRole("button", { name: "Expand sidebar" }).click();
+  // density
+  await page.goto("/account");
+  await page.getByRole("radio", { name: "Compact" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-density", "compact");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-density", "compact");
+  await page.getByRole("radio", { name: "Comfortable" }).click();
+  // counters come from the server and are numbers only for the signed-in user
+  const c = await (await page.request.get("/api/nav/counts")).json();
+  expect(Object.keys(c).sort()).toEqual(["approvals", "messenger", "my_tasks", "transfers"]);
+});

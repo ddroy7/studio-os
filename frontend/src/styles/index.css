@@ -21,7 +21,22 @@
   --ds-warn: #8a5a00;
   --ds-ok: #2f6b3a;
   --ds-info: #2b4f7a;
-  --ds-radius: 2px;
+  /* Functional status tints (backgrounds). Colour is never the only signal: badges also carry text + icon. */
+  --ds-danger-bg: #fbeceb;
+  --ds-warn-bg: #fbf3e2;
+  --ds-ok-bg: #eaf3ec;
+  --ds-info-bg: #eaf0f7;
+  --ds-radius: 3px;
+  /* Spacing scale (Tailwind units): 1=4px 2=8px 3=12px 4=16px 6=24px 8=32px. */
+  /* Type scale */
+  --ds-fs-page: 25px;     /* page titles 24–26 */
+  --ds-fs-section: 16px;  /* section headings 16–18 */
+  --ds-fs-stat: 30px;     /* dashboard numbers 28–32 */
+  --ds-fs-body: 14px;     /* body, inputs, sidebar */
+  --ds-fs-table: 13.5px;  /* table cells 13–14 */
+  --ds-fs-small: 12.5px;  /* secondary text 12–13 */
+  --ds-row-pad-y: 8px;    /* table density (comfortable) */
+  --ds-row-pad-x: 12px;
   --ds-font: "Inter", "Segoe UI", "Helvetica Neue", Arial, "Noto Sans Bengali", "Nirmala UI", sans-serif;
   --ds-mono: "JetBrains Mono", "Cascadia Mono", Consolas, "SF Mono", monospace;
   color-scheme: light;
@@ -42,7 +57,16 @@
   --ds-warn: #d6a43d;
   --ds-ok: #7cbf88;
   --ds-info: #7fa7d6;
+  --ds-danger-bg: #3a1f1c;
+  --ds-warn-bg: #352a14;
+  --ds-ok-bg: #1d2e21;
+  --ds-info-bg: #1b2735;
   color-scheme: dark;
+}
+
+[data-density="compact"] {
+  --ds-row-pad-y: 4px;
+  --ds-row-pad-x: 8px;
 }
 
 @theme inline {
@@ -60,30 +84,66 @@
   --color-warn: var(--ds-warn);
   --color-ok: var(--ds-ok);
   --color-info: var(--ds-info);
+  --color-danger-bg: var(--ds-danger-bg);
+  --color-warn-bg: var(--ds-warn-bg);
+  --color-ok-bg: var(--ds-ok-bg);
+  --color-info-bg: var(--ds-info-bg);
   --font-sans: var(--ds-font);
   --font-mono: var(--ds-mono);
   --radius-sm: var(--ds-radius);
 }
 
+@layer base {
 html, body, #root { height: 100%; }
 body {
   margin: 0;
   background: var(--ds-bg);
   color: var(--ds-text);
   font-family: var(--ds-font);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: var(--ds-fs-body);
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 * { border-color: var(--ds-border); }
 a { color: inherit; }
 ::selection { background: var(--ds-text); color: var(--ds-bg); }
-.label-caps { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ds-muted); font-weight: 600; }
+}
+
+/* Small group labels only (sidebar sections, field groups). Not for headings or table headers. */
+.label-caps { font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ds-muted); font-weight: 600; }
+.t-page { font-size: var(--ds-fs-page); font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
+.t-section { font-size: var(--ds-fs-section); font-weight: 600; line-height: 1.3; }
+.t-small { font-size: var(--ds-fs-small); }
 .num { font-variant-numeric: tabular-nums; }
-table.ds { width: 100%; border-collapse: collapse; }
-table.ds th { text-align: left; font-weight: 600; font-size: 11px; letter-spacing: .04em; text-transform: uppercase;
-  color: var(--ds-muted); border-bottom: 1px solid var(--ds-border-strong); padding: 6px 8px; white-space: nowrap; user-select: none; }
-table.ds td { border-bottom: 1px solid var(--ds-border); padding: 6px 8px; vertical-align: top; }
-table.ds tr:hover td { background: var(--ds-surface); }
-input, select, textarea { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--ds-text); outline-offset: 1px; }
+table.ds { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--ds-fs-table); }
+table.ds th { text-align: left; font-weight: 600; font-size: 12.5px; color: var(--ds-muted); background: var(--ds-bg);
+  border-bottom: 1px solid var(--ds-border-strong); padding: var(--ds-row-pad-y) var(--ds-row-pad-x); white-space: nowrap;
+  user-select: none; position: sticky; top: 0; z-index: 1; }
+table.ds td { border-bottom: 1px solid var(--ds-border); padding: var(--ds-row-pad-y) var(--ds-row-pad-x); vertical-align: middle; }
+table.ds tbody tr:hover td { background: var(--ds-surface); }
+table.ds th.text-right, table.ds td.text-right { text-align: right; }
+@layer base { input, select, textarea, button { font: inherit; color: inherit; } }
+:focus-visible { outline: 2px solid var(--ds-text); outline-offset: 2px; }
+button:focus-visible, a:focus-visible { border-radius: var(--ds-radius); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+
+/* Tooltip for icon-only controls: <button data-tip="Label" aria-label="Label"> */
+[data-tip] { position: relative; }
+[data-tip]:hover::after, [data-tip]:focus-visible::after {
+  content: attr(data-tip); position: absolute; z-index: 70; white-space: nowrap; pointer-events: none;
+  background: var(--ds-text); color: var(--ds-bg); font-size: 12px; font-weight: 500; padding: 4px 8px; border-radius: var(--ds-radius);
+  top: 50%; transform: translateY(-50%); left: calc(100% + 8px);
+}
+[data-tip-pos="bottom"]:hover::after, [data-tip-pos="bottom"]:focus-visible::after {
+  top: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+}
+[data-tip-pos="left"]:hover::after, [data-tip-pos="left"]:focus-visible::after {
+  left: auto; right: calc(100% + 8px);
+}
+
+/* Resizable split handle */
+.ds-resizer { width: 6px; cursor: col-resize; flex-shrink: 0; position: relative; }
+.ds-resizer::before { content: ""; position: absolute; inset: 0 2px; background: transparent; }
+.ds-resizer:hover::before, .ds-resizer:focus-visible::before { background: var(--ds-border-strong); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

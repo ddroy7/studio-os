@@ -1,6 +1,6 @@
 ; Inno Setup 6 script for Dialogue Studio OS
 ; Build (on Windows, after PyInstaller produced dist\DialogueStudioOS):
-;   iscc /DAppVersion=0.1.0 packaging\windows\DialogueStudioOS.iss
+;   iscc /DAppVersion=0.1.1 packaging\windows\DialogueStudioOS.iss
 ; Output: dist\installer\DialogueStudioOS-Setup.exe
 ;
 ; Principles:
@@ -12,7 +12,7 @@
 ;  * The installer is not code-signed unless a certificate is configured in CI (see docs/WINDOWS-INSTALLATION.md).
 
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #define AppVersion "0.1.1"
 #endif
 #define AppName "Dialogue Studio OS"
 #define AppPublisher "Dialogue Studio"

@@ -39,19 +39,19 @@ export function MaterialsTab({ p, pid }: TabProps) {
                 <Fragment key={m.id}>
                   <tr>
                     <td className="font-mono text-[12px]">{m.item_code}</td>
-                    <td><div className="font-medium">{m.description}</div>{m.specification && <div className="text-[11px] text-muted">{m.specification}</div>}</td>
+                    <td><div className="font-medium">{m.description}</div>{m.specification && <div className="text-[12px] text-muted">{m.specification}</div>}</td>
                     <td>{m.supplier || "—"}</td>
                     <td className="text-right num">{num(m.estimated_rate)}</td>
                     <td className="text-right num">{num(m.lowest_quote ?? m.quoted_rate)}</td>
                     <td className="text-right num">{num(m.approved_rate)}</td>
                     <td>
                       {p.can_manage ? (
-                        <Select aria-label="Approval status" className="!h-7 !w-28" value={m.approval_status} options={["pending", "approved", "rejected"]}
+                        <Select aria-label="Approval status" className="!h-8 !w-28" value={m.approval_status} options={["pending", "approved", "rejected"]}
                           onChange={(e) => upd.mutate({ id: m.id, body: { approval_status: e.target.value, ...(e.target.value === "approved" && !m.approved_rate && (m.lowest_quote ?? m.quoted_rate) ? { approved_rate: m.lowest_quote ?? m.quoted_rate } : {}) } })} />
                       ) : <Status value={m.approval_status} />}
                     </td>
                     <td>
-                      {write ? <Select aria-label="Delivery status" className="!h-7 !w-32" value={m.delivery_status} options={DELIVERY}
+                      {write ? <Select aria-label="Delivery status" className="!h-8 !w-32" value={m.delivery_status} options={DELIVERY}
                         onChange={(e) => upd.mutate({ id: m.id, body: { delivery_status: e.target.value } })} /> : titleCase(m.delivery_status)}
                     </td>
                     <td><button className="underline text-[12px]" onClick={() => setExpanded(expanded === m.id ? null : m.id)}>{(m.quotations ?? []).length} quote{(m.quotations ?? []).length === 1 ? "" : "s"}</button></td>
@@ -185,10 +185,10 @@ export function BoqTab({ p, pid }: TabProps) {
             {data.length > 0 && (
               <tfoot>
                 <tr className="border-t border-line-strong">
-                  <td colSpan={7} className="text-right label-caps px-2 py-1.5">Estimated total</td><td className="text-right num px-2">{num(estTotal)}</td><td />
+                  <td colSpan={7} className="text-right text-[13px] font-semibold text-muted px-2 py-1.5">Estimated total</td><td className="text-right num px-2">{num(estTotal)}</td><td />
                 </tr>
                 <tr>
-                  <td colSpan={7} className="text-right label-caps !text-ink px-2 py-1.5">Current total</td><td className="text-right num font-semibold px-2">{fmtMoney(total)}</td><td />
+                  <td colSpan={7} className="text-right text-[13px] font-semibold px-2 py-1.5">Current total</td><td className="text-right num font-semibold px-2">{fmtMoney(total)}</td><td />
                 </tr>
               </tfoot>
             )}

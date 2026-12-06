@@ -292,6 +292,25 @@ def approvals(p: Principal = Depends(current_principal), db: Session = Depends(g
     return out
 
 
+@router.get("/nav/counts")
+def nav_counts(p: Principal = Depends(current_principal), db: Session = Depends(get_db)):
+    """Sidebar counters for the signed-in user only. Reuses the same permission-scoped queries as the
+    My Tasks, Approvals, Transfers and Messenger pages, so a counter never reveals anything the page would not."""
+    from .chat import unread_total
+
+    mine_ids = select(TaskAssignee.task_id).where(TaskAssignee.user_id == p.id, TaskAssignee.active.is_(True))
+    my_open = db.execute(select(func.count(Task.id)).where(Task.id.in_(mine_ids),
+                                                          Task.status.in_(["todo", "in_progress", "blocked", "revision_required"]))).scalar() or 0
+    appr = approvals(p, db)
+    pending_approvals = sum(len(v) for v in appr.values() if isinstance(v, list))
+    rq = select(TransferRecipient.transfer_id).where(TransferRecipient.user_id == p.id, TransferRecipient.acknowledged_at.is_(None),
+                                                     TransferRecipient.archived.is_(False))
+    transfers = db.execute(select(func.count(FileTransfer.id)).where(FileTransfer.id.in_(rq), FileTransfer.status == "sent",
+                                                                     FileTransfer.ack_required.is_(True))).scalar() or 0
+    return {"my_tasks": my_open, "approvals": pending_approvals, "transfers": transfers,
+            "messenger": unread_total(p, db)["unread"]}
+
+
 # ---------------------------------------------------------------- activity log
 @router.get("/audit")
 def audit_log(q: str = "", action: str = "", user_id: int | None = None, entity_type: str = "",

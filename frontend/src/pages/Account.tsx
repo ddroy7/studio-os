@@ -4,7 +4,8 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AlertTriangle } from "lucide-react";
 import { get, patch, post } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
-import { Badge, Button, Checkbox, Field, Input, KV, Page, PageHeader, Panel, Spinner, cx, fmtDateTime } from "../components/ui";
+import { Badge, Button, Checkbox, Field, Input, KV, Page, PageHeader, Panel, Segmented, Spinner, cx, fmtDateTime } from "../components/ui";
+import { useDensity, type Density } from "../hooks/useDensity";
 import { useAct } from "./admin/shared";
 
 /** Non-critical notification kinds a user may mute (backend services/common.py NONCRITICAL_KINDS). */
@@ -87,7 +88,7 @@ function PasswordPanel({ force }: { force: boolean }) {
           <Input type="password" autoComplete="new-password" value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} /></Field>
         <Button type="submit" variant="primary" disabled={!f.current_password || f.new_password.length < 10 || f.new_password !== f.confirm || change.isPending}>
           {change.isPending ? "Saving…" : "Change password"}</Button>
-        <p className="text-[11.5px] text-muted">Changing your password signs out your other sessions.</p>
+        <p className="text-[12.5px] text-muted">Changing your password signs out your other sessions.</p>
       </form>
     </Panel>
   );
@@ -100,6 +101,7 @@ function Preferences() {
     const p = me!.user.notification_prefs ?? {};
     return Object.fromEntries(NOTIF_KINDS.map((k) => [k.key, p[k.key] !== false]));
   });
+  const [density, setDensity] = useDensity();
   const save = useAct(() => {
     // the server stores light|dark; "system" is resolved here and remembered on this device
     const resolved = theme === "system" ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : theme;
@@ -110,23 +112,25 @@ function Preferences() {
     <Panel title="Preferences">
       <div className="space-y-4">
         <fieldset>
-          <legend className="label-caps mb-1">Theme</legend>
-          <div className="flex border border-line-strong w-fit" role="radiogroup" aria-label="Theme">
-            {["light", "dark", "system"].map((t) => (
-              <button key={t} type="button" role="radio" aria-checked={theme === t} onClick={() => setTheme(t)}
-                className={cx("px-3 h-8 text-[12.5px] capitalize", theme === t ? "bg-primary text-on-primary" : "hover:bg-surface")}>{t}</button>
-            ))}
-          </div>
-          {theme === "system" && <p className="text-[11px] text-muted mt-1">Follows this device's setting when saved.</p>}
+          <legend className="text-[13px] font-medium mb-1.5">Theme</legend>
+          <Segmented ariaLabel="Theme" value={theme as "light" | "dark" | "system"} onChange={setTheme}
+            options={[{ key: "light", label: "Light" }, { key: "dark", label: "Dark" }, { key: "system", label: "System" }]} />
+          {theme === "system" && <p className="text-[12.5px] text-muted mt-1">Follows this device's setting when saved.</p>}
         </fieldset>
         <fieldset>
-          <legend className="label-caps mb-1">Notifications</legend>
+          <legend className="text-[13px] font-medium mb-1.5">Display density</legend>
+          <Segmented<Density> ariaLabel="Display density" value={density} onChange={setDensity}
+            options={[{ key: "comfortable", label: "Comfortable" }, { key: "compact", label: "Compact" }]} />
+          <p className="text-[12.5px] text-muted mt-1">Compact shows more table rows on smaller screens. Applies immediately and is remembered on this computer.</p>
+        </fieldset>
+        <fieldset>
+          <legend className="text-[13px] font-medium mb-1.5">Notifications</legend>
           <div className="space-y-1.5">
             {NOTIF_KINDS.map((k) => <div key={k.key}><Checkbox label={k.label} checked={prefs[k.key]} onChange={(v) => setPrefs({ ...prefs, [k.key]: v })} /></div>)}
           </div>
-          <p className="text-[11px] text-muted mt-1">Approvals, assignments, leave decisions and other critical notices are always delivered.</p>
+          <p className="text-[12.5px] text-muted mt-1">Approvals, assignments, leave decisions and other critical notices are always delivered.</p>
         </fieldset>
-        <Button variant="primary" disabled={save.isPending} onClick={() => save.mutate()}>Save preferences</Button>
+        <Button variant="primary" loading={save.isPending} onClick={() => save.mutate()}>Save preferences</Button>
       </div>
     </Panel>
   );
@@ -143,7 +147,7 @@ function Sessions() {
             <li key={s.id} className="px-3 py-2 flex gap-3 items-center text-[12.5px]">
               <div className="flex-1 min-w-0">
                 <div className="truncate" title={s.user_agent}>{s.user_agent || "Unknown browser"}</div>
-                <div className="text-[11px] text-muted num">{s.ip || "—"} · signed in {fmtDateTime(s.created_at)} · last seen {fmtDateTime(s.last_seen_at)}</div>
+                <div className="text-[12px] text-muted num">{s.ip || "—"} · signed in {fmtDateTime(s.created_at)} · last seen {fmtDateTime(s.last_seen_at)}</div>
               </div>
               {s.current ? <Badge tone="ok">This session</Badge>
                 : <Button size="sm" variant="ghost" disabled={revoke.isPending} onClick={() => revoke.mutate(s.id)}>Sign out</Button>}

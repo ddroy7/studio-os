@@ -58,7 +58,7 @@ export default function Reports() {
                         <tr key={i}>{r.map((v, j) => <td key={j} className={typeof v === "number" ? "num text-right" : ""}>{v == null || v === "" ? "—" : String(v)}</td>)}</tr>
                       ))}</tbody>
                     </table>
-                    <div className="p-2 text-[11px] text-muted num">{run.data.rows.length} rows{run.data.rows.length > 500 && " (preview shows the first 500; export for all)"}</div>
+                    <div className="p-2 text-[12px] text-muted num">{run.data.rows.length} rows{run.data.rows.length > 500 && " (preview shows the first 500; export for all)"}</div>
                   </div>
                 )
               )}

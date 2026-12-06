@@ -1,10 +1,11 @@
 /** Helpers shared by the People / Management / System pages. */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Copy, AlertTriangle } from "lucide-react";
 import { errMsg } from "../../services/api";
-import { Button, Field, Input, Modal, toast } from "../../components/ui";
+import { Button, Field, Input, Modal, SearchSelect, Textarea, cx, toast, type Option } from "../../components/ui";
+import { useProjectsBrief, useUsers, type UserLite } from "../../components/pickers";
 
 /** Mutation with toast feedback and query invalidation. */
 export function useAct<A = void, R = any>(fn: (a: A) => Promise<R>, opts: {
@@ -50,15 +51,15 @@ export function OnceSecret({ value, label = "Temporary password", note }: { valu
     }
   };
   return (
-    <div className="border border-warn p-3 space-y-2">
-      <div className="flex items-center gap-2 text-warn text-[12px] font-semibold">
-        <AlertTriangle size={14} /> {label} — shown once
+    <div className="border border-warn/50 bg-warn-bg rounded-sm p-4 space-y-3">
+      <div className="flex items-center gap-2 text-warn text-[13.5px] font-semibold">
+        <AlertTriangle size={15} aria-hidden /> {label} — shown once
       </div>
       <div className="flex gap-2 items-center">
-        <code className="flex-1 border border-line-strong px-2 h-8 flex items-center num select-all bg-surface text-[13px]">{value}</code>
-        <Button size="sm" icon={<Copy size={13} />} onClick={copy}>Copy</Button>
+        <code className="flex-1 border border-line-strong rounded-sm px-3 h-9 flex items-center num select-all bg-bg text-[14px] font-mono">{value}</code>
+        <Button icon={<Copy size={14} />} onClick={copy}>Copy</Button>
       </div>
-      <p className="text-[11.5px] text-muted">
+      <p className="text-[12.5px] text-muted">
         {note ?? "It will not be displayed again. Hand it to the person privately; they must change it at next sign-in."}
       </p>
     </div>
@@ -74,13 +75,13 @@ export function ConfirmTextModal({ open, onClose, title, phrase, warning, onConf
   const close = () => { setTxt(""); onClose(); };
   return (
     <Modal open={open} onClose={close} title={title} footer={<>
-      <Button onClick={close}>Cancel</Button>
-      <Button variant="danger" disabled={txt !== phrase || busy} onClick={() => { onConfirm(); setTxt(""); }}>
-        {busy ? "Working…" : confirmLabel}</Button>
+      <Button onClick={close} disabled={busy}>Cancel</Button>
+      <Button variant="danger" disabled={txt !== phrase} loading={busy} onClick={() => { onConfirm(); setTxt(""); }}>
+        {confirmLabel}</Button>
     </>}>
-      <div className="border border-danger text-[12.5px] p-3 space-y-1">{warning}</div>
-      <Field label={`Type ${phrase} to confirm`}>
-        <Input value={txt} onChange={(e) => setTxt(e.target.value)} autoFocus aria-label={`Type ${phrase} to confirm`} />
+      <div className="border border-danger/40 bg-danger-bg rounded-sm text-[13px] p-3 space-y-1">{warning}</div>
+      <Field label={`Type ${phrase} to confirm`} required hint="The text must match exactly, including capitals.">
+        <Input value={txt} onChange={(e) => setTxt(e.target.value)} autoFocus aria-label={`Type ${phrase} to confirm`} autoComplete="off" />
       </Field>
     </Modal>
   );
@@ -92,20 +93,78 @@ export function DecideModal({ open, onClose, title, approve, onSubmit, busy, req
   requireNote?: boolean;
 }) {
   const [note, setNote] = useState("");
-  const close = () => { setNote(""); onClose(); };
+  const [tried, setTried] = useState(false);
+  const close = () => { setNote(""); setTried(false); onClose(); };
+  const missing = !!requireNote && !note.trim();
+  const go = () => {
+    if (missing) { setTried(true); return; }
+    onSubmit(note.trim());
+  };
   return (
     <Modal open={open} onClose={close} title={title} footer={<>
-      <Button onClick={close}>Cancel</Button>
-      <Button variant={approve ? "primary" : "danger"} disabled={busy || (requireNote && !note.trim())}
-        onClick={() => { onSubmit(note); setNote(""); }}>{approve ? "Approve" : "Reject"}</Button>
+      <Button onClick={close} disabled={busy}>Cancel</Button>
+      <Button variant={approve ? "primary" : "danger"} loading={busy} onClick={go}>{approve ? "Approve" : "Reject"}</Button>
     </>}>
-      <Field label={approve ? "Comment (optional)" : "Reason / comment"}>
-        <textarea className="w-full px-2 py-1.5 border border-line-strong rounded-sm bg-bg text-[13px] min-h-[70px]"
-          value={note} onChange={(e) => setNote(e.target.value)} />
+      <Field label={approve ? "Comment" : "Reason"} optional={!requireNote} required={requireNote}
+        error={tried && missing ? "Please give a reason so the person knows what to change." : null}
+        hint={approve ? "Shared with the requester." : "The requester sees this reason."}>
+        <Textarea value={note} onChange={(e) => setNote(e.target.value)} aria-invalid={tried && missing ? true : undefined} />
       </Field>
     </Modal>
   );
 }
+
+// ---------------------------------------------------------------- form layout + searchable pickers
+/**
+ * Titled group of form fields in a responsive two-column grid (one column on narrow screens).
+ * Use `className="sm:col-span-2"` on a Field to span both columns.
+ */
+export function FormSection({ title, description, children, className }: {
+  title?: string; description?: ReactNode; children: ReactNode; className?: string;
+}) {
+  const id = useId();
+  return (
+    <section role="group" aria-labelledby={title ? id : undefined} className={cx("space-y-3 min-w-0", className)}>
+      {(title || description) && (
+        <div>
+          {title && <h3 id={id} className="text-[15px] font-semibold text-ink">{title}</h3>}
+          {description && <p className="text-[12.5px] text-muted mt-0.5">{description}</p>}
+        </div>
+      )}
+      <div className="grid sm:grid-cols-2 gap-x-4 gap-y-3">{children}</div>
+    </section>
+  );
+}
+
+/** Searchable person picker (users directory). Same value contract as components/pickers UserSelect. */
+export function UserSearchSelect({ value, onChange, placeholder = "Search people…", exclude = [], filter, ariaLabel, invalid }: {
+  value: number | "" | null | undefined; onChange: (v: number | null) => void; placeholder?: string; exclude?: number[];
+  filter?: (u: UserLite) => boolean; ariaLabel?: string; invalid?: boolean;
+}) {
+  const { data = [] } = useUsers();
+  const opts: Option[] = data.filter((u) => !exclude.includes(u.id) && (!filter || filter(u)))
+    .map((u) => ({ value: u.id, label: u.name, sub: u.designation || undefined }));
+  return <SearchSelect options={opts} value={value ?? ""} onChange={(v) => onChange(v ? Number(v) : null)}
+    placeholder={placeholder} ariaLabel={ariaLabel} invalid={invalid} />;
+}
+
+/** Searchable project picker (projects the user can see). */
+export function ProjectSearchSelect({ value, onChange, placeholder = "Search projects…", includeClosed = true, ariaLabel }: {
+  value: number | "" | null | undefined; onChange: (v: number | null) => void; placeholder?: string; includeClosed?: boolean; ariaLabel?: string;
+}) {
+  const { data = [] } = useProjectsBrief();
+  const opts: Option[] = data.filter((p) => includeClosed || !["completed", "archived", "cancelled"].includes(p.status))
+    .map((p) => ({ value: p.id, label: `${p.code} · ${p.name}` }));
+  return <SearchSelect options={opts} value={value ?? ""} onChange={(v) => onChange(v ? Number(v) : null)}
+    placeholder={placeholder} ariaLabel={ariaLabel} />;
+}
+
+/** Light-weight e-mail check for inline validation (the server remains authoritative). */
+/** After a failed save attempt, move focus to the first invalid field in the open dialog. */
+export const focusFirstInvalid = () =>
+  setTimeout(() => document.querySelector<HTMLElement>('[role="dialog"] [aria-invalid="true"]')?.focus(), 0);
+
+export const looksLikeEmail = (v: string) => !v.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 
 // ---------------------------------------------------------------- dates
 export const pad2 = (n: number) => String(n).padStart(2, "0");

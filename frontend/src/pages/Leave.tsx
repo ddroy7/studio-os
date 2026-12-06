@@ -46,9 +46,9 @@ function Mine() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {(bal.data ?? []).map((b) => (
             <div key={b.policy_id} className="border border-line p-3">
-              <div className="label-caps">{b.category}</div>
+              <div className="text-[13px] font-medium text-muted">{b.category}</div>
               <div className="text-[22px] font-semibold num leading-tight">{b.remaining ?? "—"}</div>
-              <div className="text-[11.5px] text-muted num">
+              <div className="text-[12.5px] text-muted num">
                 {b.entitlement ? `of ${b.entitlement} days` : "Entitlement not configured"} · used {b.used} · pending {b.pending}
               </div>
             </div>
@@ -96,7 +96,7 @@ function RequestModal({ open, onClose }: { open: boolean; onClose: () => void })
         <Field label="To"><Input type="date" value={f.end_date} min={f.start_date} onChange={(e) => setF({ ...f, end_date: e.target.value })} /></Field>
       </div>
       <Field label="Reason"><Textarea value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
-      <p className="text-[11.5px] text-muted">Weekly holidays and public holidays are excluded from the day count automatically.</p>
+      <p className="text-[12.5px] text-muted">Weekly holidays and public holidays are excluded from the day count automatically.</p>
     </Modal>
   );
 }

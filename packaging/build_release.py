@@ -1,6 +1,6 @@
 """Assemble release artifacts after PyInstaller (and, on Windows, Inno Setup) have run.
 
-    python packaging/build_release.py --version 0.1.0
+    python packaging/build_release.py --version 0.1.1
 
 Produces in dist/release/:
   DialogueStudioOS-Portable.zip   (the PyInstaller folder + portable.flag → data stays next to the exe)

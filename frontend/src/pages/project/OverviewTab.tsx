@@ -5,8 +5,9 @@ import { get, patch, post } from "../../services/api";
 import { useAuth } from "../../hooks/useAuth";
 import {
   Badge, Button, Checkbox, Field, Input, KV, Modal, Panel, Progress, Select, Status, Textarea, fmtDate, fmtDateTime, fmtMoney,
-  titleCase,
+  titleCase, todayISO,
 } from "../../components/ui";
+import { AlertTriangle } from "lucide-react";
 import { UserSelect } from "../../components/pickers";
 import { useAct, useMetaLists } from "./shared";
 
@@ -67,7 +68,7 @@ export function OverviewTab({ p, pid }: TabProps) {
           {(p.scope || p.design_services || p.construction_services) && (
             <div className="mt-3 border-t border-line pt-3"><KV items={[["Scope", p.scope || "—"], ["Design services", p.design_services || "—"], ["Construction services", p.construction_services || "—"]]} /></div>
           )}
-          {p.source && <div className="mt-3 text-[11.5px] text-muted border-t border-line pt-2">Source: {p.source}</div>}
+          {p.source && <div className="mt-3 text-[12.5px] text-muted border-t border-line pt-2">Source: {p.source}</div>}
         </Panel>
 
         <Panel title="Phases" pad={false}>
@@ -82,12 +83,12 @@ export function OverviewTab({ p, pid }: TabProps) {
                     <td className={ph.name === p.current_phase ? "font-semibold" : ""}>{ph.name}</td>
                     <td>
                       {p.can_manage ? (
-                        <Select aria-label={`Status of ${ph.name}`} value={ph.status} className="!h-7 !w-32"
+                        <Select aria-label={`Status of ${ph.name}`} value={ph.status} className="!h-8 !w-32"
                           onChange={(e) => phaseUpd.mutate({ id: ph.id, body: { status: e.target.value } })}
                           options={["pending", "active", "completed", "skipped"]} />
                       ) : <Status value={ph.status} />}
                     </td>
-                    <td><div className="flex items-center gap-1.5"><Progress value={pr.pct} /><span className="text-[11px] text-muted num whitespace-nowrap" title={pr.label}>{pr.pct}%</span></div></td>
+                    <td><div className="flex items-center gap-1.5"><Progress value={pr.pct} /><span className="text-[12px] text-muted num whitespace-nowrap" title={pr.label}>{pr.pct}%</span></div></td>
                     <td className="text-[12px] text-muted whitespace-nowrap">{ph.start_date || ph.end_date ? `${fmtDate(ph.start_date)} – ${fmtDate(ph.end_date)}` : "—"}</td>
                     <td>
                       {ph.approved_at ? <Badge tone="ok">Approved {fmtDate(ph.approved_at)}</Badge>
@@ -140,7 +141,10 @@ export function OverviewTab({ p, pid }: TabProps) {
         <Panel title="Upcoming deadlines">
           <ul className="space-y-1 text-[12.5px]">
             {(p.upcoming ?? []).map((t: any) => (
-              <li key={t.id} className="flex justify-between gap-2"><Link to={`/tasks/${t.id}`} className="hover:underline truncate">{t.title}</Link><span className="num text-muted whitespace-nowrap">{fmtDate(t.deadline)}</span></li>
+              <li key={t.id} className="flex justify-between gap-2"><Link to={`/tasks/${t.id}`} className="hover:underline truncate">{t.title}</Link>
+                {t.deadline && t.deadline < todayISO()
+                  ? <span className="num text-danger whitespace-nowrap inline-flex items-center gap-1"><AlertTriangle size={12} aria-hidden />{fmtDate(t.deadline)}<span className="sr-only"> (overdue)</span></span>
+                  : <span className="num text-muted whitespace-nowrap">{fmtDate(t.deadline)}</span>}</li>
             ))}
             {!(p.upcoming ?? []).length && <li className="text-muted text-[12px]">No open deadlines.</li>}
           </ul>
@@ -171,7 +175,7 @@ export function NotesPanel({ pid }: { pid: number; meName?: string }) {
       <ul className="mt-3 space-y-2.5">
         {data.map((n) => (
           <li key={n.id} className="text-[12.5px] border-l-2 border-line-strong pl-2">
-            <div className="text-[11px] text-muted">{n.user?.name} · {fmtDateTime(n.created_at)}</div>
+            <div className="text-[12px] text-muted">{n.user?.name} · {fmtDateTime(n.created_at)}</div>
             <p className="whitespace-pre-wrap">{n.body}</p>
           </li>
         ))}

@@ -22,7 +22,7 @@ export default function ConsultantDetail() {
   const c = q.data;
   return (
     <>
-      <PageHeader crumbs={[{ label: "Consultants & Contractors", to: "/consultants" }, { label: c.name }]} title={c.name}
+      <PageHeader crumbs={[{ label: "Consultants and Contractors", to: "/consultants" }, { label: c.name }]} title={c.name}
         subtitle={`${titleCase(c.category)} · ${titleCase(c.kind)}`}
         actions={has("consultants.manage") && <Button icon={<Pencil size={13} />} onClick={() => setEdit(true)}>Edit</Button>} />
       <Page>
@@ -56,7 +56,7 @@ export default function ConsultantDetail() {
             <ul className="divide-y divide-line border border-line">
               {c.interactions.map((i: any) => (
                 <li key={i.id} className="px-3 py-2 text-[13px]">
-                  <div className="text-[11px] text-muted"><span className="num">{fmtDateTime(i.at)}</span> · {titleCase(i.channel)} · {i.user || "—"}</div>
+                  <div className="text-[12px] text-muted"><span className="num">{fmtDateTime(i.at)}</span> · {titleCase(i.channel)} · {i.user || "—"}</div>
                   <div className="whitespace-pre-wrap">{i.summary}</div>
                 </li>
               ))}
