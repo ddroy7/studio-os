@@ -181,8 +181,12 @@ def test_29_path_traversal_and_symlink_escape(env):
     outside.mkdir()
     (outside / "passwords.txt").write_text("not for indexing")
     link_dir = env.storage / "Misc_Shared" / "escape_link"
-    os.symlink(outside, link_dir)
-    os.symlink(outside / "passwords.txt", env.storage / "Misc_Shared" / "escape_file.txt")
+    try:
+        os.symlink(outside, link_dir)
+        os.symlink(outside / "passwords.txt", env.storage / "Misc_Shared" / "escape_file.txt")
+        can_link = True
+    except OSError:  # Windows without Developer Mode / SeCreateSymbolicLinkPrivilege
+        can_link = False
     rid = _register(env)
     assert not _find(env, "passwords.txt"), "symlinked content outside the root must not be indexed"
     assert not _find(env, "escape_file.txt")
@@ -198,11 +202,12 @@ def test_29_path_traversal_and_symlink_escape(env):
 
     with pytest.raises(UnsafePathError):
         safe_join(str(env.storage), "../outside-secret/passwords.txt")
-    with pytest.raises(UnsafePathError):
-        safe_join(str(env.storage), "Misc_Shared/escape_link/passwords.txt")
+    if can_link:
+        with pytest.raises(UnsafePathError):
+            safe_join(str(env.storage), "Misc_Shared/escape_link/passwords.txt")
     # a file that is later replaced by a symlink pointing outside is refused at download time
     f = _find(env, "Office_Templates_README.txt") or [x for x in a.ok("get", "/files?q=Misc") if not x.get("is_dir")]
-    if f:
+    if f and can_link:
         target = env.storage / f[0]["rel_path"]
         target.unlink()
         os.symlink(outside / "passwords.txt", target)
