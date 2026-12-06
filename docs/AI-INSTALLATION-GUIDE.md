@@ -13,6 +13,8 @@ A step-by-step checklist for an AI assistant (or any technician) installing Dial
 | Checksums | https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.0/SHA256SUMS.txt |
 | Windows guide | https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.0/INSTALLATION-WINDOWS.md |
 
+A ready-made prompt for ChatGPT or another assistant is in [CHATGPT-INSTALL-PROMPT.md](CHATGPT-INSTALL-PROMPT.md).
+
 The repository is **private**. The links work only in a browser signed in to a GitHub account that has access to `ddroy7/dialogue-studio-os`. An AI assistant cannot download them itself: the admin (or a person they authorize) downloads the files on the office PC. Do not re-host the installer on a public site.
 
 ## Ground rules (read first)
