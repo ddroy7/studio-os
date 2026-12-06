@@ -1,0 +1,68 @@
+# Runtime data — never commit business data
+.data/
+data/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+backups/
+logs/
+*.log
+uploads/
+issued-documents/
+demo-credentials.json
+server.lock
+
+# Environment & credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+credentials*.json
+secrets*
+
+# Real project files / storage indexes (only demo-storage/ is versioned)
+/Projects/
+/storage/
+*.dwg
+*.rvt
+*.rfa
+*.skp
+*.3dm
+*.max
+*.blend
+!demo-storage/**
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node / frontend
+node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+.tools/
+
+# Packaging
+build/
+dist/
+*.spec.bak
+release/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.tmp
+*.swp

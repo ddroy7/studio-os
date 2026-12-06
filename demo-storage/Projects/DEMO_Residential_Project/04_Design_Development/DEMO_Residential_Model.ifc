@@ -1,0 +1,10 @@
+ISO-10303-21;
+HEADER;
+FILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');
+FILE_NAME('demo.ifc','2026-01-01T00:00:00',('Dialogue Studio OS demo'),('DEMO'),'','','');
+FILE_SCHEMA(('IFC4'));
+ENDSEC;
+DATA;
+#1=IFCPROJECT('0YvctVUKr0kugbFTf53O9L',$,'DEMO Residential Project',$,$,$,$,$,$);
+ENDSEC;
+END-ISO-10303-21;
