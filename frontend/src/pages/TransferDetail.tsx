@@ -15,7 +15,7 @@ export default function TransferDetail() {
   const [reqFile, setReqFile] = useState<any>(null);
   const q = useQuery({ queryKey: ["transfer", id], queryFn: () => get<any>(`/transfers/${id}`) });
   const done = (msg: string) => () => { toast.ok(msg); qc.invalidateQueries({ queryKey: ["transfer", id] }); qc.invalidateQueries({ queryKey: ["transfers"] }); };
-  const ack = useMutation({ mutationFn: () => post(`/transfers/${id}/acknowledge`), onSuccess: done("Receipt acknowledged; the sender was notified"), onError: (e) => toast.error(errMsg(e)) });
+  const ack = useMutation({ mutationFn: () => post(`/transfers/${id}/acknowledge`, { note: window.prompt("Optional note to the sender") ?? "" }), onSuccess: done("Receipt acknowledged; the sender was notified"), onError: (e) => toast.error(errMsg(e)) });
   const archive = useMutation({ mutationFn: () => post(`/transfers/${id}/archive`), onSuccess: done("Archived"), onError: (e) => toast.error(errMsg(e)) });
   const send = useMutation({ mutationFn: () => post(`/transfers/${id}/send`), onSuccess: done("Draft sent"), onError: (e) => toast.error(errMsg(e)) });
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import io
 import zipfile
-from datetime import date
+from datetime import date, datetime
 
 from fastapi import APIRouter
 from fastapi.responses import Response, StreamingResponse
@@ -305,8 +305,13 @@ def get_transfer(tid: int, p: Principal = Depends(current_principal), db: Sessio
     return transfer_out(db, t, p, detail=True)
 
 
+class AckIn(In):
+    note: str = ""
+
+
 @router.post("/transfers/{tid}/acknowledge")
-def acknowledge(tid: int, p: Principal = Depends(current_principal), db: Session = Depends(get_db)):
+def acknowledge(tid: int, body: AckIn | None = None, p: Principal = Depends(current_principal), db: Session = Depends(get_db)):
+    note = (body.note if body else "").strip()[:500]
     t = _access_t(db, p, tid)
     r = db.execute(select(TransferRecipient).where(TransferRecipient.transfer_id == tid, TransferRecipient.user_id == p.id)).scalar_one_or_none()
     if not r:
@@ -314,8 +319,9 @@ def acknowledge(tid: int, p: Principal = Depends(current_principal), db: Session
     if not r.acknowledged_at:
         r.acknowledged_at = utcnow()
         r.read_at = r.read_at or r.acknowledged_at
-        notify(db, [t.sender_id], "file_transfer_ack", f"{user_label(db, p.id)} acknowledged: {t.subject}", "", f"/transfers/{tid}")
-        audit(db, p.id, "transfer.acknowledge", "transfer", tid, f"Acknowledged '{t.subject}'", project_id=t.project_id)
+        notify(db, [t.sender_id], "file_transfer_ack", f"{user_label(db, p.id)} acknowledged: {t.subject}", note, f"/transfers/{tid}")
+        audit(db, p.id, "transfer.acknowledge", "transfer", tid, f"Acknowledged '{t.subject}'" + (f": {note}" if note else ""),
+              project_id=t.project_id)
         db.commit()
     return {"ok": True, "acknowledged_at": r.acknowledged_at.isoformat() + "Z"}
 
@@ -515,6 +521,7 @@ def approve_transmittal(tid: int, p: Principal = Depends(current_principal), db:
 class DeliveryIn(In):
     delivery_method: str
     confirmation: str = ""
+    delivered_on: date | None = None  # when the documents were actually handed over / sent (default: now)
 
 
 @router.post("/transmittals/{tid}/delivered")
@@ -524,7 +531,8 @@ def record_delivery(tid: int, body: DeliveryIn, p: Principal = Depends(current_p
     ensure_project_view(db, p, t.project_id)
     if t.status not in {"approved", "issued"}:
         raise HTTPException(409, "Approve the transmittal before recording delivery")
-    t.status, t.delivery_method, t.delivered_at, t.delivery_confirmation = "issued", body.delivery_method, utcnow(), body.confirmation
+    when = datetime.combine(body.delivered_on, datetime.min.time()) if body.delivered_on else utcnow()
+    t.status, t.delivery_method, t.delivered_at, t.delivery_confirmation = "issued", body.delivery_method, when, body.confirmation
     audit(db, p.id, "transmittal.delivered", "transmittal", tid, f"{t.number} delivered by {body.delivery_method}",
           project_id=t.project_id)
     db.commit()

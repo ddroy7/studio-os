@@ -285,9 +285,16 @@ def approvals(p: Principal = Depends(current_principal), db: Session = Depends(g
 
 # ---------------------------------------------------------------- activity log
 @router.get("/audit")
-def audit_log(q: str = "", action: str = "", user_id: int | None = None, limit: int = 200,
+def audit_log(q: str = "", action: str = "", user_id: int | None = None, entity_type: str = "",
+              date_from: date | None = None, date_to: date | None = None, offset: int = 0, limit: int = 200,
               p: Principal = Depends(require("audit.view")), db: Session = Depends(get_db)):
-    query = select(AuditLog).order_by(AuditLog.at.desc()).limit(min(limit, 1000))
+    query = select(AuditLog).order_by(AuditLog.at.desc()).offset(max(offset, 0)).limit(min(limit, 1000))
+    if entity_type:
+        query = query.where(AuditLog.entity_type == entity_type)
+    if date_from:
+        query = query.where(AuditLog.at >= datetime.combine(date_from, datetime.min.time()))
+    if date_to:
+        query = query.where(AuditLog.at < datetime.combine(date_to, datetime.min.time()) + timedelta(days=1))
     if q:
         query = query.where(AuditLog.summary.ilike(f"%{q}%"))
     if action:

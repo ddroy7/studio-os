@@ -64,7 +64,10 @@ def employee_out(db: Session, e: Employee, p: Principal) -> dict:
 # ---------------------------------------------------------------- roles & permissions
 @router.get("/roles")
 def roles(p: Principal = Depends(current_principal), db: Session = Depends(get_db)):
-    return [{"key": r.key, "name": r.name, "rank": r.rank} for r in db.execute(select(Role).order_by(Role.rank.desc())).scalars()]
+    from ..security.rbac import ROLES
+
+    return [{"key": r.key, "name": r.name, "rank": r.rank, "permissions": sorted(ROLES.get(r.key, {}).get("perms", []))}
+            for r in db.execute(select(Role).order_by(Role.rank.desc())).scalars()]
 
 
 @router.get("/permissions")

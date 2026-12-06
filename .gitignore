@@ -66,3 +66,6 @@ desktop.ini
 .vscode/
 *.tmp
 *.swp
+frontend/test-results/
+frontend/playwright-report/
+build/

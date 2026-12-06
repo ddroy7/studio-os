@@ -433,6 +433,7 @@ class TimeDecisionIn(In):
 @router.post("/timesheets/decide")
 def decide_time(body: TimeDecisionIn, p: Principal = Depends(current_principal), db: Session = Depends(get_db)):
     n = 0
+    owners: set[int] = set()
     for eid in body.entry_ids:
         e = get_or_404(db, TimeEntry, eid, "Entry")
         if e.user_id == p.id:
@@ -444,9 +445,9 @@ def decide_time(body: TimeDecisionIn, p: Principal = Depends(current_principal),
         e.status = "approved" if body.approve else "rejected"
         e.approved_by, e.approved_at = p.id, utcnow()
         n += 1
-        owner = e.user_id
+        owners.add(e.user_id)
     if n:
-        notify(db, [owner], "timesheet_decision", f"Timesheet {'approved' if body.approve else 'returned'}", body.note, "/timesheets")
+        notify(db, sorted(owners), "timesheet_decision", f"Timesheet {'approved' if body.approve else 'returned'}", body.note, "/timesheets")
         audit(db, p.id, "timesheet." + ("approve" if body.approve else "reject"), "timesheet", None, f"{n} entries")
     db.commit()
     return {"updated": n}

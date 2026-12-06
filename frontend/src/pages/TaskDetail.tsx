@@ -297,7 +297,7 @@ function EditModal({ t, onClose }: { t: any; onClose: () => void }) {
     recurrence: t.recurrence ?? "", status: t.status, depends_on: (t.dependencies ?? []).map((d: any) => d.id) as number[],
   });
   const set = (k: string, v: any) => setF((x) => ({ ...x, [k]: v }));
-  const { data: siblings = [] } = useQuery({ queryKey: ["tasks", "project", t.project_id], queryFn: () => get<any[]>(`/tasks?project_id=${t.project_id}`) });
+  const { data: siblings = [] } = useQuery({ queryKey: ["tasks", "project-all", t.project_id], queryFn: () => get<any[]>(`/tasks?project_id=${t.project_id}`) });
   const save = useAct(() => patch(`/tasks/${t.id}`, {
     title: f.title, description: f.description, priority: f.priority, start_date: f.start_date || null, deadline: f.deadline || null,
     estimated_hours: f.estimated_hours === "" ? null : Number(f.estimated_hours), reviewer_id: f.reviewer_id,

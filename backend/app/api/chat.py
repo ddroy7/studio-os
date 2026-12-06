@@ -277,6 +277,8 @@ def delete_message(mid: int, p: Principal = Depends(current_principal), db: Sess
     m.deleted, m.body = True, ""
     sx.remove(db, "message", mid)
     db.commit()
+    hub.broadcast_channel_threadsafe(member_ids(db, m.channel_id), {"type": "message_deleted", "channel_id": m.channel_id,
+                                                                    "message_id": mid})
     return {"ok": True}
 
 

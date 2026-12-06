@@ -194,6 +194,8 @@ def create_consultant(body: ConsultantIn, p: Principal = Depends(require("consul
 @router.patch("/consultants/{cid}")
 def update_consultant(cid: int, body: ConsultantIn, p: Principal = Depends(require("consultants.manage")), db: Session = Depends(get_db)):
     c = get_or_404(db, Consultant, cid, "Consultant")
+    if body.category and body.category not in CONSULTANT_CATEGORIES:
+        raise HTTPException(422, "Invalid category")
     apply(c, body.model_dump(exclude_unset=True))
     sx.index_consultant(db, c)
     db.commit()

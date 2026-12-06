@@ -32,7 +32,8 @@ export default function TransmittalDetail() {
   const deliver = useMutation({
     mutationFn: () => post(`/transmittals/${id}/delivered`, {
       delivery_method: method,
-      confirmation: [`Delivered on ${delivDate}.`, notes.trim()].filter(Boolean).join(" "),
+      delivered_on: delivDate || undefined,
+      confirmation: notes.trim(),
     }),
     onSuccess: () => { toast.ok("Delivery recorded"); setDelivOpen(false); setNotes(""); refresh(); },
     onError: (e) => toast.error(errMsg(e)),
@@ -76,7 +77,7 @@ export default function TransmittalDetail() {
               ["Contact", t.recipient_contact || "—"],
               ["Status", <Status value={t.status} />],
               ["Approved by", t.approved_by_name ? `${t.approved_by_name} · ${fmtDateTime(t.approved_at)}` : "—"],
-              ["Delivery", t.delivered_at ? `${titleCase(METHODS.find((m) => m.value === t.delivery_method)?.label ?? t.delivery_method)} · recorded ${fmtDateTime(t.delivered_at)}` : "Not recorded"],
+              ["Delivery", t.delivered_at ? `${titleCase(METHODS.find((m) => m.value === t.delivery_method)?.label ?? t.delivery_method)} · ${fmtDate(t.delivered_at)}` : "Not recorded"],
               ["Delivery notes", t.delivery_confirmation || "—"],
             ]} />
           </Panel>
