@@ -2,6 +2,19 @@
 
 A step-by-step checklist for an AI assistant (or any technician) installing Dialogue Studio OS for the office. Work through it in order, tick each item, and finish with an honest report. The office administrator ("the admin") is the human decision-maker throughout.
 
+## Current release
+
+| | |
+|---|---|
+| Version | **0.1.0 — pilot release** (GitHub pre-release) |
+| Release page | https://github.com/ddroy7/dialogue-studio-os/releases/tag/v0.1.0 |
+| Installer | https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.0/DialogueStudioOS-Setup.exe |
+| Portable ZIP | https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.0/DialogueStudioOS-Portable.zip |
+| Checksums | https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.0/SHA256SUMS.txt |
+| Windows guide | https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.0/INSTALLATION-WINDOWS.md |
+
+The repository is **private**. The links work only in a browser signed in to a GitHub account that has access to `ddroy7/dialogue-studio-os`. An AI assistant cannot download them itself: the admin (or a person they authorize) downloads the files on the office PC. Do not re-host the installer on a public site.
+
 ## Ground rules (read first)
 
 * **Never ask for, receive, repeat or type passwords.** The admin types every password directly into the application. If the app displays a temporary password, tell the admin to read it from the screen; do not copy it into chat or files.
@@ -23,8 +36,8 @@ A step-by-step checklist for an AI assistant (or any technician) installing Dial
 
 ### B. Verify the download
 
-- [ ] Download `DialogueStudioOS-Setup.exe` and `SHA256SUMS.txt` from the office's agreed release location (ask the admin before downloading; state the file names and sizes).
-- [ ] `Get-FileHash .\DialogueStudioOS-Setup.exe -Algorithm SHA256` and compare with `SHA256SUMS.txt`. **Stop if they differ.**
+- [ ] The admin, signed in to GitHub with access to the private repository, downloads `DialogueStudioOS-Setup.exe` and `SHA256SUMS.txt` from the [release page](https://github.com/ddroy7/dialogue-studio-os/releases/tag/v0.1.0) into `Downloads`.
+- [ ] In PowerShell: `cd $HOME\Downloads; (Get-FileHash .\DialogueStudioOS-Setup.exe -Algorithm SHA256).Hash.ToLower()` and compare with the `DialogueStudioOS-Setup.exe` line in `SHA256SUMS.txt` (`Get-Content .\SHA256SUMS.txt`). **Stop if they differ.**
 - [ ] Tell the admin the build is unsigned and SmartScreen may warn; the admin decides whether to choose *More info → Run anyway*.
 
 ### C. Install
@@ -88,7 +101,7 @@ There is **no delete for users, employees, projects or tasks** in this version; 
 
 - [ ] Deactivate the temporary test user (*User Management → Deactivate*); this revokes its sessions.
 - [ ] Set the test project status to *cancelled* or *archived*; remove test grants under file permissions if any were added.
-- [ ] Unregister any storage location that was added only for testing (removes the index only; files on disk untouched).
+- [ ] Storage locations added only for testing: turn *monitoring off*. Unregistering is refused while tasks, transfers, messages, versions or comments refer to its files (this protects history); files on disk are never touched either way.
 - [ ] If demo data was loaded and is no longer wanted: *Settings → Demo data → Remove* (type `REMOVE DEMO DATA`). A backup is created first.
 - [ ] Close any browser sessions you used.
 
