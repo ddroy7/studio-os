@@ -78,6 +78,13 @@ def create_app(start_background: bool = True) -> FastAPI:
         msg = "; ".join(f"{'.'.join(e['loc'][1:]) or 'input'}: {e['msg']}" for e in errs[:4])
         return JSONResponse({"detail": msg or "Invalid input", "errors": errs}, status_code=422)
 
+    from .storage.paths import UnsafePathError
+
+    @app.exception_handler(UnsafePathError)
+    async def unsafe_path_handler(request: Request, exc: UnsafePathError):
+        # path traversal / escape attempts are a client error, never a server error
+        return JSONResponse({"detail": f"Unsafe path: {exc}"}, status_code=400)
+
     from .api import auth, chat, documents, files, hr, ops, overview, people, projects, system, tasks
 
     for r in (auth, people, projects, tasks, files, documents, chat, hr, ops, overview, system):

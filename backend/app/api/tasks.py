@@ -330,7 +330,13 @@ def submit_task(tid: int, body: ActionIn, p: Principal = Depends(current_princip
         fa = FileAccess(db, p)
         if not f or not fa.can(f, "view"):
             raise HTTPException(404, "File not found")
-        version = record_source_version(db, f, p.id, f"Submitted for task #{tid}")
+        if body.file_version_id:
+            # an uploaded revision stored in application storage (source folder untouched)
+            version = db.get(FileVersion, body.file_version_id)
+            if not version or version.file_id != f.id:
+                raise HTTPException(422, "That version does not belong to the selected file")
+        else:
+            version = record_source_version(db, f, p.id, f"Submitted for task #{tid}")
         if not db.execute(select(TaskAttachment.id).where(TaskAttachment.task_id == tid, TaskAttachment.file_id == f.id)).first():
             db.add(TaskAttachment(task_id=tid, file_id=f.id, added_by=p.id))
         f.review_status = "for_review"
@@ -393,7 +399,7 @@ def approve_task(tid: int, body: ActionIn, p: Principal = Depends(current_princi
         # verify the reviewed file has not changed since submission
         v = db.get(FileVersion, sub.file_version_id)
         f = db.get(FileRecord, sub.file_id) if sub.file_id else None
-        if f and v:
+        if f and v and v.kind == "source":
             try:
                 cur = record_source_version(db, f, p.id, "Checked at approval")
                 if cur.id != v.id:

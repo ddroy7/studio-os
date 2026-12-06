@@ -6,6 +6,7 @@ architectural project files themselves — those need a separate file-level back
 from __future__ import annotations
 
 import hashlib
+import secrets
 import shutil
 import sqlite3
 import tempfile
@@ -61,7 +62,7 @@ def create_backup(db: Session, kind: str = "manual", user_id: int | None = None)
     s = get_settings()
     dest_dir = s.backup_dir
     dest_dir.mkdir(parents=True, exist_ok=True)
-    name = f"dsos-{kind}-{datetime.now():%Y%m%d-%H%M%S}.sqlite3"
+    name = f"dsos-{kind}-{datetime.now():%Y%m%d-%H%M%S}-{secrets.token_hex(3)}.sqlite3"
     dest = dest_dir / name
     rec = BackupRecord(kind=kind, path=str(dest), created_by=user_id)
     try:

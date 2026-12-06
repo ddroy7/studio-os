@@ -117,6 +117,7 @@ def apply_mapping(db: Session, mapping: ProjectFolderMapping, project_id: int | 
     mapping.decided_at = utcnow()
     db.add(MappingHistory(mapping_id=mapping.id, user_id=user_id, action=action, old_project_id=old,
                           new_project_id=mapping.project_id, note=note))
+    db.flush()
     assign_projects_for_root(db, mapping.storage_root_id)
 
 

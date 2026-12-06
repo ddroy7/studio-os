@@ -18,6 +18,7 @@ from ..models import Permission, RolePermission, User, UserPermission, UserSessi
 
 SESSION_COOKIE = "dsos_session"
 CSRF_HEADER = "x-csrf-token"
+PASSWORD_CHANGE_ALLOWED = {"/api/auth/me", "/api/auth/password", "/api/auth/logout", "/api/auth/sessions", "/api/meta", "/api/notifications"}
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 
@@ -108,6 +109,9 @@ def current_principal(request: Request, db: Session = Depends(get_db)) -> Princi
         sent = request.headers.get(CSRF_HEADER, "")
         if not sent or not secrets.compare_digest(sent, p.session.csrf_token):
             raise HTTPException(403, "CSRF token missing or invalid")
+    if p.user.must_change_password and request.url.path not in PASSWORD_CHANGE_ALLOWED:
+        # temporary/reset passwords must be replaced before any other use of the API
+        raise HTTPException(403, "Password change required")
     request.state.principal = p
     return p
 

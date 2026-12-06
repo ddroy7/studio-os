@@ -40,7 +40,7 @@ def get_engine() -> Engine:
         s = get_settings()
         s.database_path.parent.mkdir(parents=True, exist_ok=True)
         _engine = make_engine(s.database_url)
-        _SessionLocal = sessionmaker(bind=_engine, autoflush=False, expire_on_commit=False)
+        _SessionLocal = sessionmaker(bind=_engine, autoflush=True, expire_on_commit=False)
     return _engine
 
 
