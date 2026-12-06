@@ -53,7 +53,7 @@ def main() -> int:
     if setup.exists():
         shutil.copy2(setup, out / setup.name)
         files.append(out / setup.name)
-    (out / "SHA256SUMS.txt").write_text("".join(f"{sha256(f)}  {f.name}\n" for f in files))
+    (out / "SHA256SUMS.txt").write_text("".join(f"{sha256(f)}  {f.name}\n" for f in files), newline="\n")  # LF on every OS
     print((out / "SHA256SUMS.txt").read_text())
     return 0
 
