@@ -47,29 +47,56 @@ jobs:
       - name: Portable ZIP and checksums
         run: python packaging/build_release.py --version ${{ steps.v.outputs.version }}
       - name: Install test (silent install, migrate, start, health check, uninstall keeps data)
+        timeout-minutes: 12
         shell: pwsh
         run: |
-          Start-Process dist\release\DialogueStudioOS-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/LOG=install.log" -Wait
+          $ErrorActionPreference = "Stop"
+          function Dump {
+            Write-Host "---- server stdout ----"; Get-Content server-out.txt -ErrorAction SilentlyContinue
+            Write-Host "---- server stderr ----"; Get-Content server-err.txt -ErrorAction SilentlyContinue
+            Write-Host "---- app logs ----"; Get-ChildItem "$env:ProgramData\DialogueStudioOS\logs" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 80 }
+            Write-Host "---- netstat 8780 ----"; netstat -ano | Select-String ":8780"
+          }
+          $p = Start-Process dist\release\DialogueStudioOS-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/LOG=install.log" -PassThru
+          if (-not $p.WaitForExit(300000)) { throw "installer did not finish in 5 minutes" }
+          Write-Host "installer exit code $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { Get-Content install.log -Tail 60; throw "installer failed" }
           $app = "${env:ProgramFiles}\DialogueStudioOS"
           if (-not (Test-Path "$app\DialogueStudioOS-Server.exe")) { throw "server exe missing" }
-          & "$app\DialogueStudioOS-Server.exe" --version
-          Start-Process "$app\DialogueStudioOS-Server.exe" -WindowStyle Hidden
+          $v = Start-Process "$app\DialogueStudioOS-Server.exe" -ArgumentList "--version" -NoNewWindow -PassThru -RedirectStandardOutput version.txt
+          if (-not $v.WaitForExit(60000)) { throw "--version did not exit" }
+          Write-Host "version: $(Get-Content version.txt)"
+          $srv = Start-Process "$app\DialogueStudioOS-Server.exe" -PassThru -NoNewWindow -RedirectStandardOutput server-out.txt -RedirectStandardError server-err.txt
           $ok = $false
-          for ($i = 0; $i -lt 60; $i++) { Start-Sleep 1; try { $r = Invoke-RestMethod http://127.0.0.1:8780/api/health; if ($r.status -eq "ok") { $ok = $true; break } } catch {} }
-          if (-not $ok) { Get-Content "$env:ProgramData\DialogueStudioOS\logs\*" -ErrorAction SilentlyContinue; throw "health check failed" }
-          $s = Invoke-RestMethod http://127.0.0.1:8780/api/setup/status
+          for ($i = 0; $i -lt 60; $i++) {
+            Start-Sleep 2
+            if ($srv.HasExited) { Write-Host "server exited with code $($srv.ExitCode)"; break }
+            try { $r = Invoke-RestMethod http://127.0.0.1:8780/api/health -TimeoutSec 5; Write-Host "health: $($r | ConvertTo-Json -Compress)"; if ($r.status -eq "ok") { $ok = $true; break } } catch { Write-Host "attempt $i : $($_.Exception.Message)" }
+          }
+          if (-not $ok) { Dump; throw "health check failed" }
+          $s = Invoke-RestMethod http://127.0.0.1:8780/api/setup/status -TimeoutSec 10
           if (-not $s.needs_setup) { throw "fresh install should require setup" }
-          Stop-Process -Name DialogueStudioOS-Server -Force
-          Start-Process "$app\unins000.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES" -Wait
+          $html = Invoke-WebRequest http://127.0.0.1:8780/ -TimeoutSec 10 -UseBasicParsing
+          if ($html.Content -notmatch "<div id=`"root`"") { throw "web interface not served" }
+          Stop-Process -Id $srv.Id -Force
+          Start-Sleep 2
+          $u = Start-Process "$app\unins000.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -PassThru
+          if (-not $u.WaitForExit(300000)) { throw "uninstaller did not finish" }
+          for ($i = 0; $i -lt 30 -and (Test-Path "$app\DialogueStudioOS-Server.exe"); $i++) { Start-Sleep 2 }
+          if (Test-Path "$app\DialogueStudioOS-Server.exe") { throw "program files not removed by uninstaller" }
           if (-not (Test-Path "$env:ProgramData\DialogueStudioOS\database")) { throw "uninstall must preserve data" }
           "Automated CI install test passed (GitHub-hosted Windows runner, not an office PC)." | Tee-Object install-test.txt
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: windows-release
+          if-no-files-found: warn
           path: |
             dist/release/
             install-test.txt
             install.log
+            server-out.txt
+            server-err.txt
       - name: Publish GitHub pilot release (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
         env:
