@@ -9,7 +9,7 @@ import argparse
 import os
 import sys
 
-from .config import APP_VERSION, get_settings
+from .config import APP_NAME, APP_VERSION, get_settings
 
 
 class InstanceLock:
@@ -43,7 +43,7 @@ class InstanceLock:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="Studio OS server")
+    ap = argparse.ArgumentParser(description=f"{APP_NAME} server")
     ap.add_argument("--port", type=int)
     ap.add_argument("--version", action="store_true")
     ap.add_argument("--migrate-only", action="store_true", help="Run database migrations (with pre-update backup) and exit")
@@ -66,7 +66,7 @@ def main(argv=None) -> int:
         return 0
     lock = InstanceLock(s.data_dir / "server.lock")
     if not lock.acquire():
-        print("Another Studio OS server is already using this data folder:", s.data_dir, file=sys.stderr)
+        print(f"Another {APP_NAME} server is already using this data folder:", s.data_dir, file=sys.stderr)
         return 3
     import atexit
 
@@ -81,7 +81,7 @@ def main(argv=None) -> int:
     kw = {}
     if s.file.tls_cert and s.file.tls_key:
         kw = {"ssl_certfile": s.file.tls_cert, "ssl_keyfile": s.file.tls_key}
-    print(f"Studio OS {APP_VERSION} — data: {s.data_dir}")
+    print(f"{APP_NAME} {APP_VERSION} — data: {s.data_dir}")
     print(f"Listening on {s.bind_host}:{port} ({'office network' if s.file.lan_enabled else 'this computer only'})")
     uvicorn.run(create_app(), host=s.bind_host, port=port, log_level="warning", proxy_headers=False, **kw)
     return 0

@@ -45,6 +45,31 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "transmittal_seq": 0,
 }
 
+
+def _apply_edition_defaults() -> None:
+    """A branded build (brand/edition/edition.json, made at build time) pre-sets the defaults.
+
+    Defaults only: anything saved in Settings -> Company & branding still wins.
+    """
+    from ..config import EDITION, edition_logo
+
+    if not EDITION.get("present"):
+        return
+    for k in ("company_name", "app_name", "tagline"):
+        if EDITION.get(k):
+            DEFAULT_SETTINGS[k] = str(EDITION[k])
+    brand = EDITION.get("brand") or {}
+    for k in ("primary", "accent", "background", "surface"):
+        v = brand.get(k)
+        if isinstance(v, str) and len(v) == 7 and v.startswith("#"):
+            DEFAULT_SETTINGS["brand"][k] = v
+    logo = edition_logo()
+    if logo is not None:
+        DEFAULT_SETTINGS["brand"]["logo_path"] = "logo" + logo.suffix.lower()
+
+
+_apply_edition_defaults()
+
 DISCIPLINES = ["architectural", "interior", "structural", "electrical", "mechanical", "plumbing", "landscape", "other"]
 DISCIPLINE_CODES = {"architectural": "AR", "interior": "ID", "structural": "ST", "electrical": "EL",
                     "mechanical": "ME", "plumbing": "PL", "landscape": "LA", "other": "GN"}

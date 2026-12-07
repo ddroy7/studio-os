@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- Build-time edition branding (`packaging/apply_edition.py`, Release workflow input `edition_b64`): a per-office installer with its own name, icon, wizard images, Program Files / ProgramData folders, AppId, control-panel and tray name, and pre-set company name, tagline, colours and logo. Editions are supplied per build and never committed. See docs/BRANDING.md.
+
 ## [0.2.0] — 2026-12-06
 
 Neutral template. The repository no longer names any company; each office ("company edition") sets its identity in the app.

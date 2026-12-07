@@ -5,8 +5,13 @@ data directory:
 
 1. ``STUDIOOS_DATA_DIR`` environment variable
 2. Frozen (packaged) build with ``portable.flag`` next to the executable -> ``<exe dir>/data``
-3. Frozen build on Windows -> ``%PROGRAMDATA%\\StudioOS``
-4. Frozen build elsewhere -> ``~/.local/share/StudioOS``
+3. Frozen build on Windows -> ``%PROGRAMDATA%\\<data folder>`` (``StudioOS`` unless an edition sets it)
+4. Frozen build elsewhere -> ``~/.local/share/<data folder>``
+
+Editions: a build may bundle ``brand/edition/edition.json`` (created at build time by
+``packaging/apply_edition.py``, never committed) that sets the default application name,
+company name, tagline, colours, logo and Windows folder names. Without it the neutral
+template defaults below apply.
 5. Running from source -> ``<repo>/.data`` (git-ignored)
 """
 from __future__ import annotations
@@ -18,7 +23,6 @@ import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-APP_NAME = "Studio OS"
 APP_VERSION = "0.2.0"
 DEFAULT_PORT = 8780
 
@@ -36,6 +40,46 @@ def bundle_root() -> Path:
     return repo_root()
 
 
+# ---------------------------------------------------------------- build-time edition branding
+EDITION_DEFAULTS: dict = {
+    "app_name": "Studio OS",
+    "company_name": "",  # empty -> neutral "Your Studio" default; the setup wizard asks for it
+    "tagline": "",
+    "brand": {},
+    "logo": "",
+    "file_id": "StudioOS",
+    "data_folder": "StudioOS",
+}
+
+
+def edition_dir() -> Path:
+    env = os.environ.get("STUDIOOS_EDITION_DIR")
+    return Path(env).expanduser().resolve() if env else bundle_root() / "brand" / "edition"
+
+
+def load_edition() -> dict:
+    ed = {**EDITION_DEFAULTS, "brand": {}}
+    f = edition_dir() / "edition.json"
+    if f.is_file():
+        try:
+            raw = json.loads(f.read_text("utf-8"))
+            ed.update({k: v for k, v in raw.items() if k in EDITION_DEFAULTS and v not in (None, "")})
+            ed["present"] = True
+        except (OSError, ValueError):
+            pass
+    return ed
+
+
+EDITION = load_edition()
+APP_NAME: str = EDITION["app_name"]
+
+
+def edition_logo() -> Path | None:
+    name = EDITION.get("logo") or ""
+    p = edition_dir() / name if name else None
+    return p if p and p.is_file() and p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp") else None
+
+
 def default_data_dir() -> Path:
     env = os.environ.get("STUDIOOS_DATA_DIR")
     if env:
@@ -45,8 +89,8 @@ def default_data_dir() -> Path:
         if (exe_dir / "portable.flag").exists():
             return exe_dir / "data"
         if os.name == "nt":
-            return Path(os.environ.get("PROGRAMDATA", r"C:\ProgramData")) / "StudioOS"
-        return Path.home() / ".local" / "share" / "StudioOS"
+            return Path(os.environ.get("PROGRAMDATA", r"C:\ProgramData")) / EDITION["data_folder"]
+        return Path.home() / ".local" / "share" / EDITION["data_folder"]
     return repo_root() / ".data"
 
 
@@ -74,6 +118,20 @@ class Settings:
         for sub in ("database", "configuration", "uploads", "issued-documents", "backups", "logs", "tmp"):
             (self.data_dir / sub).mkdir(parents=True, exist_ok=True)
         self.file = self._load()
+        self._install_edition_logo()
+
+    def _install_edition_logo(self) -> None:
+        """Copy the edition's bundled logo into the data folder once, so it shows from first run."""
+        src = edition_logo()
+        if src is None:
+            return
+        cfg = self.config_dir
+        if any((cfg / f"logo{ext}").exists() for ext in (".png", ".jpg", ".jpeg", ".webp")):
+            return
+        try:
+            (cfg / f"logo{src.suffix.lower()}").write_bytes(src.read_bytes())
+        except OSError:
+            pass
 
     def _load(self) -> FileConfig:
         if self.config_file.exists():

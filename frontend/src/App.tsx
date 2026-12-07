@@ -46,7 +46,7 @@ function Guard({ perm, children }: { perm?: string[]; children: React.ReactEleme
 export default function App() {
   const { me, loading, needsSetup } = useAuth();
   const loc = useLocation();
-  if (loading) return <div className="p-8 text-muted">Loading Studio OS…</div>;
+  if (loading) return <div className="p-8 text-muted">Loading…</div>;
   if (needsSetup) return <Setup />;
   if (!me) {
     if (loc.pathname !== "/login") return <Navigate to="/login" replace state={{ from: loc.pathname + loc.search }} />;

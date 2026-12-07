@@ -4,7 +4,7 @@ import { useAuth, type Me } from "../hooks/useAuth";
 import { api, errMsg } from "../services/api";
 import { Button, Field, Input } from "../components/ui";
 
-export type Branding = { company_name: string; app_name: string; tagline: string; has_logo: boolean; primary?: string };
+export type Branding = { company_name: string; app_name: string; tagline: string; has_logo: boolean; primary?: string; edition?: boolean };
 
 /** Two-letter mark from the configured company name ("Your Studio" -> "YS"); used when no logo is uploaded. */
 export function brandInitials(name: string) {
@@ -77,7 +77,7 @@ export default function Login() {
   };
   return (
     <div className="min-h-full grid md:grid-cols-[1fr_440px]">
-      <div className="hidden md:flex bg-[#1f1f1f] p-12 flex-col justify-between relative overflow-hidden">
+      <div className="hidden md:flex bg-[#1f1f1f] p-12 flex-col justify-between relative overflow-hidden" style={branding?.primary ? { backgroundColor: branding.primary } : undefined}>
         <BrandBlock dark branding={branding} />
         <svg className="absolute right-0 bottom-0 opacity-20" width="520" height="420" viewBox="0 0 520 420" aria-hidden>
           {Array.from({ length: 14 }).map((_, i) => <line key={i} x1={i * 40} y1="0" x2={i * 40} y2="420" stroke="#fff" strokeWidth=".5" />)}

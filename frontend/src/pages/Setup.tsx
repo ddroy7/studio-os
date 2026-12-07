@@ -23,6 +23,9 @@ export default function Setup() {
   const [result, setResult] = useState<any>(null);
 
   useEffect(() => { api("/setup/status").then(setStatus); }, []);
+  // A branded build pre-fills its company name (still editable here and later in Settings).
+  useEffect(() => { if (branding?.edition && branding.company_name) setCompany((c) => c || branding.company_name); }, [branding]);
+  const appName = branding?.app_name || "Studio OS";
 
   const pwOk = admin.password.length >= 10 && admin.password === admin.confirm;
   const canNext = [company.trim().length > 0, true, !!admin.full_name && admin.username.length >= 3 && pwOk, true, true, !lan || lanConfirm, true][step];
@@ -45,7 +48,7 @@ export default function Setup() {
 
   return (
     <div className="min-h-full grid md:grid-cols-[300px_1fr]">
-      <aside className="bg-[#1f1f1f] text-white p-8 space-y-8">
+      <aside className="bg-[#1f1f1f] text-white p-8 space-y-8" style={branding?.primary ? { backgroundColor: branding.primary } : undefined}>
         <BrandBlock dark branding={branding} />
         <ol className="space-y-1.5 text-[12.5px]">
           {STEPS.map((s, i) => (
@@ -61,7 +64,7 @@ export default function Setup() {
 
         {step === 0 && (
           <div className="space-y-3 text-[13px]">
-            <p>Welcome to <b>Studio OS</b> — the local office system for projects, people, files and communication.</p>
+            <p>Welcome to <b>{appName}</b> — the local office system for projects, people, files and communication.</p>
             <p className="text-muted">Everything runs on this computer. No cloud service, paid API or internet connection is needed for daily use.
               Existing project files are indexed in place and never moved, renamed or modified.</p>
             {status && <KV items={[["Version", status.version], ["Data folder", <code key="d">{status.data_dir}</code>],

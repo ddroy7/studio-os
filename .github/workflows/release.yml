@@ -1,9 +1,16 @@
 name: Release
 # Builds Windows artifacts. Runs on version tags (v*) or manually. Publishes a GitHub Release only for tags.
+# Manual runs may pass a branded edition (see packaging/apply_edition.py) as a base64-encoded zip; it is
+# applied for that build only and never committed. Tag builds are always the neutral template.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      edition_b64:
+        description: "Optional: base64 of an edition .zip (edition.json + logo). Empty = neutral template."
+        required: false
+        default: ""
 permissions:
   contents: write
 jobs:
@@ -17,12 +24,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Edition branding (manual runs with edition_b64 only)
+        if: github.event_name == 'workflow_dispatch' && inputs.edition_b64 != ''
+        shell: pwsh
+        env:
+          EDITION_B64: ${{ inputs.edition_b64 }}
+        run: |
+          pip install pillow
+          New-Item -ItemType Directory -Force edition-input | Out-Null
+          [IO.File]::WriteAllBytes("$PWD\edition-input\edition.zip", [Convert]::FromBase64String($env:EDITION_B64.Trim()))
+          python packaging/apply_edition.py edition-input/edition.zip
       - name: Version
         id: v
         shell: pwsh
         run: |
           $v = python -c "import sys; sys.path.insert(0,'backend'); from app.config import APP_VERSION; print(APP_VERSION)"
           "version=$v" >> $env:GITHUB_OUTPUT
+          $ed = @{ file_id = "StudioOS"; install_folder = "StudioOS"; data_folder = "StudioOS" }
+          if (Test-Path brand\edition\edition.json) { $j = Get-Content brand\edition\edition.json -Raw -Encoding utf8 | ConvertFrom-Json; $ed.file_id = $j.file_id; $ed.install_folder = $j.install_folder; $ed.data_folder = $j.data_folder }
+          "file_id=$($ed.file_id)" >> $env:GITHUB_OUTPUT
+          "install_folder=$($ed.install_folder)" >> $env:GITHUB_OUTPUT
+          "data_folder=$($ed.data_folder)" >> $env:GITHUB_OUTPUT
       - name: Backend tests
         run: |
           pip install -r backend/requirements-dev.txt pyinstaller pystray
@@ -51,22 +73,24 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
+          $fid = "${{ steps.v.outputs.file_id }}"
+          $data = Join-Path $env:ProgramData "${{ steps.v.outputs.data_folder }}"
           function Dump {
             Write-Host "---- server stdout ----"; Get-Content server-out.txt -ErrorAction SilentlyContinue
             Write-Host "---- server stderr ----"; Get-Content server-err.txt -ErrorAction SilentlyContinue
-            Write-Host "---- app logs ----"; Get-ChildItem "$env:ProgramData\StudioOS\logs" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 80 }
+            Write-Host "---- app logs ----"; Get-ChildItem "$data\logs" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 80 }
             Write-Host "---- netstat 8780 ----"; netstat -ano | Select-String ":8780"
           }
-          $p = Start-Process dist\release\StudioOS-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/LOG=install.log" -PassThru
+          $p = Start-Process "dist\release\$fid-Setup.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/LOG=install.log" -PassThru
           if (-not $p.WaitForExit(300000)) { throw "installer did not finish in 5 minutes" }
           Write-Host "installer exit code $($p.ExitCode)"
           if ($p.ExitCode -ne 0) { Get-Content install.log -Tail 60; throw "installer failed" }
-          $app = "${env:ProgramFiles}\StudioOS"
-          if (-not (Test-Path "$app\StudioOS-Server.exe")) { throw "server exe missing" }
-          $v = Start-Process "$app\StudioOS-Server.exe" -ArgumentList "--version" -NoNewWindow -PassThru -RedirectStandardOutput version.txt
+          $app = Join-Path $env:ProgramFiles "${{ steps.v.outputs.install_folder }}"
+          if (-not (Test-Path "$app\$fid-Server.exe")) { throw "server exe missing" }
+          $v = Start-Process "$app\$fid-Server.exe" -ArgumentList "--version" -NoNewWindow -PassThru -RedirectStandardOutput version.txt
           if (-not $v.WaitForExit(60000)) { throw "--version did not exit" }
           Write-Host "version: $(Get-Content version.txt)"
-          $srv = Start-Process "$app\StudioOS-Server.exe" -PassThru -NoNewWindow -RedirectStandardOutput server-out.txt -RedirectStandardError server-err.txt
+          $srv = Start-Process "$app\$fid-Server.exe" -PassThru -NoNewWindow -RedirectStandardOutput server-out.txt -RedirectStandardError server-err.txt
           $ok = $false
           for ($i = 0; $i -lt 60; $i++) {
             Start-Sleep 2
@@ -78,13 +102,19 @@ jobs:
           if (-not $s.needs_setup) { throw "fresh install should require setup" }
           $html = Invoke-WebRequest http://127.0.0.1:8780/ -TimeoutSec 10 -UseBasicParsing
           if ($html.Content -notmatch "<div id=`"root`"") { throw "web interface not served" }
+          $b = Invoke-RestMethod http://127.0.0.1:8780/api/branding -TimeoutSec 10
+          Write-Host "branding: $($b | ConvertTo-Json -Compress)"
+          if (Test-Path brand\edition\edition.json) {
+            if (-not $b.edition) { throw "edition branding not applied" }
+            if ((Get-Content brand\edition\edition.json -Raw | ConvertFrom-Json).logo -and -not (Test-Path "$data\configuration\logo.*")) { throw "edition logo not installed" }
+          }
           Stop-Process -Id $srv.Id -Force
           Start-Sleep 2
           $u = Start-Process "$app\unins000.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -PassThru
           if (-not $u.WaitForExit(300000)) { throw "uninstaller did not finish" }
-          for ($i = 0; $i -lt 30 -and (Test-Path "$app\StudioOS-Server.exe"); $i++) { Start-Sleep 2 }
-          if (Test-Path "$app\StudioOS-Server.exe") { throw "program files not removed by uninstaller" }
-          if (-not (Test-Path "$env:ProgramData\StudioOS\database")) { throw "uninstall must preserve data" }
+          for ($i = 0; $i -lt 30 -and (Test-Path "$app\$fid-Server.exe"); $i++) { Start-Sleep 2 }
+          if (Test-Path "$app\$fid-Server.exe") { throw "program files not removed by uninstaller" }
+          if (-not (Test-Path "$data\database")) { throw "uninstall must preserve data" }
           "Automated CI install test passed (GitHub-hosted Windows runner, not an office PC)." | Tee-Object install-test.txt
       - uses: actions/upload-artifact@v4
         if: always()

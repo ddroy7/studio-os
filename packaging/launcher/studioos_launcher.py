@@ -1,4 +1,4 @@
-"""Studio OS — server control panel.
+"""Server control panel (Studio OS, or the edition name set at build time).
 
 A small window (and, when the optional `pystray` package is bundled, a notification-area icon) to:
 open the app, start / stop / restart the server, show status and address, copy the URL,
@@ -23,11 +23,28 @@ from tkinter import messagebox, ttk
 FROZEN = getattr(sys, "frozen", False)
 HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parents[2]
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0  # CREATE_NO_WINDOW
+BUNDLE = Path(getattr(sys, "_MEIPASS", HERE)) if FROZEN else HERE
+
+
+def load_edition() -> dict:
+    """Optional build-time branding (brand/edition/edition.json, see packaging/apply_edition.py)."""
+    ed = {"app_name": "Studio OS", "tagline": "People. Projects. Files.", "file_id": "StudioOS", "logo": "", "brand": {}}
+    try:
+        raw = json.loads((BUNDLE / "brand" / "edition" / "edition.json").read_text("utf-8"))
+        ed.update({k: v for k, v in raw.items() if k in ed and v})
+    except (OSError, ValueError):
+        pass
+    return ed
+
+
+EDITION = load_edition()
+APP = EDITION["app_name"]
+SERVER_EXE = EDITION["file_id"] + "-Server"
 
 
 def server_cmd(*args: str) -> list[str]:
     if FROZEN:
-        exe = HERE / ("StudioOS-Server.exe" if os.name == "nt" else "StudioOS-Server")
+        exe = HERE / (SERVER_EXE + ".exe" if os.name == "nt" else SERVER_EXE)
         return [str(exe), *args]
     py = HERE / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     return [str(py), "-m", "app.server", *args]
@@ -54,21 +71,27 @@ def status() -> dict:
 class Launcher:
     def __init__(self) -> None:
         self.root = tk.Tk()
-        self.root.title("Studio OS")
+        self.root.title(APP)
+        ico = BUNDLE / "brand" / "edition" / "app.ico"
+        if os.name == "nt" and ico.is_file():
+            try:
+                self.root.iconbitmap(default=str(ico))
+            except tk.TclError:
+                pass
         self.root.geometry("440x360")
         self.root.resizable(False, False)
         self.state: dict = {}
         f = ttk.Frame(self.root, padding=16)
         f.pack(fill="both", expand=True)
-        ttk.Label(f, text="Studio OS", font=("Segoe UI", 15, "bold")).pack(anchor="w")
-        ttk.Label(f, text="People. Projects. Files.", foreground="#5A5A5A").pack(anchor="w", pady=(0, 12))
+        ttk.Label(f, text=APP, font=("Segoe UI", 15, "bold")).pack(anchor="w")
+        ttk.Label(f, text=EDITION["tagline"] or "People. Projects. Files.", foreground="#5A5A5A").pack(anchor="w", pady=(0, 12))
         self.status_var = tk.StringVar(value="Checking…")
         self.url_var = tk.StringVar(value="")
         ttk.Label(f, textvariable=self.status_var, font=("Segoe UI", 10, "bold")).pack(anchor="w")
         ttk.Label(f, textvariable=self.url_var).pack(anchor="w", pady=(0, 12))
         grid = ttk.Frame(f)
         grid.pack(fill="x")
-        buttons = [("Open Studio OS", self.open_app), ("Copy address", self.copy_url),
+        buttons = [(f"Open {APP}", self.open_app), ("Copy address", self.copy_url),
                    ("Start server", self.start), ("Stop server", self.stop),
                    ("Restart server", self.restart), ("Back up now", self.backup),
                    ("Open data folder", self.open_data), ("Diagnostics report", self.diagnostics)]
@@ -125,7 +148,7 @@ class Launcher:
 
         def done(ok):
             if not ok:
-                messagebox.showerror("Studio OS", "The server did not start. Check the logs folder.")
+                messagebox.showerror(APP, "The server did not start. Check the logs folder.")
             elif then_open:
                 webbrowser.open(status().get("url", "http://127.0.0.1:8780"))
         self.status_var.set("Starting…")
@@ -204,18 +227,25 @@ class Launcher:
             from PIL import Image, ImageDraw
         except Exception:
             return
-        img = Image.new("RGB", (64, 64), "#1F1F1F")
-        d = ImageDraw.Draw(img)
-        d.text((14, 22), "SO", fill="white")
+        img = None
+        if EDITION.get("logo"):
+            try:
+                img = Image.open(BUNDLE / "brand" / "edition" / EDITION["logo"]).convert("RGBA").resize((64, 64))
+            except Exception:
+                img = None
+        if img is None:
+            img = Image.new("RGB", (64, 64), (EDITION.get("brand") or {}).get("primary") or "#1F1F1F")
+            d = ImageDraw.Draw(img)
+            d.text((14, 22), "".join(w[0] for w in APP.split()[:2]).upper() or "SO", fill="white")
         menu = pystray.Menu(
-            pystray.MenuItem("Open Studio OS", lambda: self.root.after(0, self.open_app), default=True),
+            pystray.MenuItem(f"Open {APP}", lambda: self.root.after(0, self.open_app), default=True),
             pystray.MenuItem("Show control panel", lambda: self.root.after(0, self.root.deiconify)),
             pystray.MenuItem("Start server", lambda: self.root.after(0, self.start)),
             pystray.MenuItem("Stop server", lambda: self.root.after(0, self.stop)),
             pystray.MenuItem("Back up now", lambda: self.root.after(0, self.backup)),
             pystray.MenuItem("Quit control panel (server keeps running)", lambda: (self.tray.stop(), self.root.after(0, self.root.destroy))),
         )
-        self.tray = pystray.Icon("studioos", img, "Studio OS", menu)
+        self.tray = pystray.Icon(EDITION["file_id"].lower(), img, APP, menu)
         threading.Thread(target=self.tray.run, daemon=True).start()
 
     def run(self) -> None:

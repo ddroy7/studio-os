@@ -69,3 +69,7 @@ desktop.ini
 frontend/test-results/
 frontend/playwright-report/
 build/
+
+# Build-time edition branding (supplied per build, never committed)
+/brand/edition/
+/edition-input/

@@ -3,12 +3,14 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from contextlib import asynccontextmanager
+from html import escape
 from logging.handlers import RotatingFileHandler
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import APP_NAME, APP_VERSION, bundle_root, get_settings
@@ -102,7 +104,18 @@ def create_app(start_background: bool = True) -> FastAPI:
             candidate = (dist / full_path).resolve()
             if full_path and candidate.is_file() and str(candidate).startswith(str(dist.resolve())):
                 return FileResponse(candidate)
-            return FileResponse(dist / "index.html", headers={"Cache-Control": "no-cache"})
+            return HTMLResponse(index_html(), headers={"Cache-Control": "no-cache"})
+
+        def index_html() -> str:
+            # Show the edition's name (and logo as the tab icon) before any JavaScript runs.
+            from .config import EDITION, edition_logo
+
+            html = (dist / "index.html").read_text("utf-8")
+            if EDITION.get("present"):
+                html = re.sub(r"<title>[^<]*</title>", f"<title>{escape(APP_NAME)}</title>", html, count=1)
+                if edition_logo() is not None:
+                    html = html.replace('type="image/svg+xml" href="/favicon.svg"', 'href="/api/branding/logo"')
+            return html
     else:
         @app.get("/", include_in_schema=False)
         async def no_frontend():

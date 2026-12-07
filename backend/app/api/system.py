@@ -178,8 +178,11 @@ def branding(db: Session = Depends(get_db)):
     """Public, non-sensitive branding for the sign-in page (name, tagline, colours, whether a logo exists)."""
     st = all_settings(db)
     brand = st.get("brand") or {}
+    from ..config import EDITION
+
     return {"company_name": st.get("company_name", ""), "app_name": st.get("app_name", ""), "tagline": st.get("tagline", ""),
-            "has_logo": bool(brand.get("logo_path")), "primary": brand.get("primary", "")}
+            "has_logo": bool(brand.get("logo_path")), "primary": brand.get("primary", ""),
+            "edition": bool(EDITION.get("present"))}
 
 
 @router.get("/branding/logo")

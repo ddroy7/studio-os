@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import shutil
 import zipfile
 from pathlib import Path
@@ -27,28 +28,36 @@ def sha256(p: Path) -> str:
     return h.hexdigest()
 
 
+def edition() -> dict:
+    f = ROOT / "brand" / "edition" / "edition.json"
+    ed = json.loads(f.read_text("utf-8")) if f.is_file() else {}
+    return {"file_id": ed.get("file_id") or "StudioOS", "app_name": ed.get("app_name") or "Studio OS"}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--version", required=True)
     args = ap.parse_args()
-    app_dir = DIST / "StudioOS"
+    ed = edition()
+    fid, name = ed["file_id"], ed["app_name"]
+    app_dir = DIST / fid
     if not app_dir.is_dir():
-        raise SystemExit("dist/StudioOS not found — run PyInstaller first")
+        raise SystemExit(f"dist/{fid} not found — run PyInstaller first")
     out = DIST / "release"
     out.mkdir(parents=True, exist_ok=True)
-    portable = out / "StudioOS-Portable.zip"
+    portable = out / f"{fid}-Portable.zip"
     with zipfile.ZipFile(portable, "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(app_dir.rglob("*")):
             if f.is_file():
-                z.write(f, Path("StudioOS") / f.relative_to(app_dir))
-        z.writestr("StudioOS/portable.flag", "Data is stored in the 'data' folder next to this file.\n")
-        z.writestr("StudioOS/README-PORTABLE.txt",
-                   f"Studio OS {args.version} — portable testing build\n\n"
+                z.write(f, Path(fid) / f.relative_to(app_dir))
+        z.writestr(f"{fid}/portable.flag", "Data is stored in the 'data' folder next to this file.\n")
+        z.writestr(f"{fid}/README-PORTABLE.txt",
+                   f"{name} {args.version} — portable testing build\n\n"
                    "1. Extract this folder anywhere you can write (not Program Files).\n"
-                   "2. Run StudioOS.exe and click 'Open Studio OS'.\n"
+                   f"2. Run {fid}.exe and click 'Open {name}'.\n"
                    "3. Data is kept in the 'data' subfolder. Copy that folder to keep it.\n"
                    "Windows SmartScreen may warn because this build is not code-signed; see docs/WINDOWS-INSTALLATION.md.\n")
-    setup = DIST / "installer" / "StudioOS-Setup.exe"
+    setup = DIST / "installer" / f"{fid}-Setup.exe"
     files = [portable]
     if setup.exists():
         shutil.copy2(setup, out / setup.name)
