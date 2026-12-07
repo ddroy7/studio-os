@@ -40,8 +40,8 @@ export function BrandBlock({ dark = false, branding }: { dark?: boolean; brandin
               {brandInitials(company)}
             </span>
           )}
-          <div>
-            <div className="text-[24px] font-semibold tracking-tight leading-none">{company}</div>
+          <div className="min-w-0">
+            <div className={`${company.length > 14 ? "text-[19px]" : "text-[24px]"} font-semibold tracking-tight leading-tight [overflow-wrap:anywhere]`}>{company}</div>
             {app !== company && <div className="text-[14px] tracking-wide opacity-70 mt-1.5">{app}</div>}
           </div>
         </div>

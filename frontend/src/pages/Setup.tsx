@@ -47,7 +47,7 @@ export default function Setup() {
   };
 
   return (
-    <div className="min-h-full grid md:grid-cols-[300px_1fr]">
+    <div className="min-h-full grid md:grid-cols-[340px_1fr]">
       <aside className="bg-[#1f1f1f] text-white p-8 space-y-8" style={branding?.primary ? { backgroundColor: branding.primary } : undefined}>
         <BrandBlock dark branding={branding} />
         <ol className="space-y-1.5 text-[12.5px]">
