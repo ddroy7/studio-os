@@ -17,6 +17,8 @@ import pytest
 BACKEND = Path(__file__).resolve().parents[1]
 REPO = BACKEND.parent
 sys.path.insert(0, str(BACKEND))
+# Tests always check the neutral template, even when a build has applied an edition (brand/edition/).
+os.environ["STUDIOOS_EDITION_DIR"] = str(REPO / ".no-edition-in-tests")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
