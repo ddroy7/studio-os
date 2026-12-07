@@ -19,6 +19,7 @@ REPO = BACKEND.parent
 sys.path.insert(0, str(BACKEND))
 # Tests always check the neutral template, even when a build has applied an edition (brand/edition/).
 os.environ["STUDIOOS_EDITION_DIR"] = str(REPO / ".no-edition-in-tests")
+os.environ.pop("STUDIOOS_DEMO_PACK", None)  # demo-pack tests place their own pack in the test data folder
 
 from fastapi.testclient import TestClient  # noqa: E402
 

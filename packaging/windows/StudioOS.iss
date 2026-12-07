@@ -90,6 +90,9 @@ Name: "{commonappdata}\{#DataFolder}\logs"; Flags: uninsneveruninstall
 Source: "..\..\dist\{#FileId}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\docs\*"; DestDir: "{app}\docs"; Flags: ignoreversion recursesubdirs
+; Optional office demo pack delivered NEXT TO the installer (never inside it): copied to the data folder, where
+; demo mode loads it instead of the built-in fictional demo. Skipped when absent; never overwrites an existing pack.
+Source: "{src}\demo-pack\*"; DestDir: "{commonappdata}\{#DataFolder}\demo-pack"; Flags: external recursesubdirs createallsubdirs skipifsourcedoesntexist onlyifdoesntexist uninsneveruninstall
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#FileId}.exe"

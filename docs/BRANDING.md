@@ -60,3 +60,38 @@ Local builds: `python packaging/apply_edition.py path/to/edition` before PyInsta
 and `python packaging/apply_edition.py --clear` afterwards. Everything in the edition is only a
 default; the administrator can still change it in Settings -> Company & branding.
 An edition has its own installer AppId, so it installs separately from the neutral template.
+
+## Demo packs (office-specific demonstration data)
+
+A **demo pack** lets a proposal or training installation start with an office's own demonstration content
+(published project names and photos, departments, sample people and workflows) instead of the built-in fictional
+demo. Like an edition, a pack is supplied at delivery time and is **never committed to this repository**.
+
+A pack is plain data — no code — in a folder named `demo-pack`:
+
+```
+demo-pack/
+  pack.json        "format": 1, name, description, banner, departments, people, projects, tasks, ...
+  covers/          optional project photos referenced by projects[].cover
+  storage/         optional sample files; copied to <data>/demo-storage and registered as a storage location
+```
+
+Where it is found (first match): `STUDIOOS_DEMO_PACK`, `<data folder>/demo-pack`, `<edition folder>/demo-pack`.
+The Windows installer copies a `demo-pack` folder that sits **next to Setup.exe** into
+`C:\ProgramData\<data folder>\demo-pack` (never overwriting an existing one). For the portable build, place the
+folder at `<extracted folder>\data\demo-pack`.
+
+When a valid pack is present the setup wizard pre-selects *Local demonstration* and names the pack; *Settings →
+Demo data → Load demo data* also loads it. Every record it creates is marked demo data, the top banner shows the
+pack's `banner` text, and *Remove demo data* deletes all of it (including copied photos and sample files).
+An unreadable pack is ignored and the built-in demo is used.
+
+`pack.json` keys (see `backend/app/services/demo_pack.py` and `backend/tests/test_demo_pack.py` for a full example):
+people are referenced by `username` (`"@admin"` = the installing administrator), projects by `code`, consultants
+and tasks by `key`. Day values (`start_day`, `target_day`, `due_day`, `day`) are offsets from the office's today;
+hours are office local time. Allowed people roles are the built-in non-super-admin roles. Demo account passwords
+are generated at load time and shown only to the Super Administrator in *Settings → Demo data*.
+
+Rules: use only content the office may publish (e.g. its own published projects, with `source` URLs and
+`data_origin: "public_verified"`), keep every person fictional, and never put costs, contracts or real
+employee information in a pack.

@@ -53,7 +53,7 @@ def me_payload(db: Session, p: Principal) -> dict:
         "permissions": sorted(p.perms),
         "csrf_token": p.session.csrf_token if p.session else "",
         "settings": {k: st[k] for k in ("company_name", "app_name", "tagline", "brand", "currency", "timezone",
-                                         "demo_mode", "weekly_holidays", "work_hours")},
+                                         "demo_mode", "demo_banner", "weekly_holidays", "work_hours")},
         "version": APP_VERSION,
     }
 
@@ -66,7 +66,13 @@ def setup_status(db: Session = Depends(get_db)):
     return {"needs_setup": users == 0, "version": APP_VERSION, "data_dir": str(s.data_dir),
             "database_path": str(s.database_path), "backup_dir": str(s.backup_dir),
             "port": s.file.port, "lan_addresses": lan_addresses(), "platform": os.name,
-            "demo_storage_available": demo_storage_source() is not None}
+            "demo_storage_available": demo_storage_source() is not None, "demo_pack": _pack_info()}
+
+
+def _pack_info():
+    from ..services.demo_pack import pack_info
+
+    return pack_info()
 
 
 def demo_storage_source():

@@ -224,7 +224,7 @@ export default function AppLayout() {
   return (
     <div className="h-full flex flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-[80] focus:top-2 focus:left-2 focus:bg-bg focus:border focus:px-3 focus:py-2">Skip to content</a>
-      {me.settings.demo_mode && <DemoBanner />}
+      {me.settings.demo_mode && <DemoBanner text={me.settings.demo_banner} />}
       <div className="flex-1 flex min-h-0">
         <aside className={cx("border-r border-line bg-bg flex flex-col shrink-0", collapsed ? "w-[60px]" : "w-[244px]")} aria-label="Main navigation">
           <Wordmark collapsed={collapsed} />

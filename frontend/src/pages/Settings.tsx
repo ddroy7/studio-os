@@ -364,7 +364,9 @@ function Demo({ s }: { s: any }) {
         </Panel>
       ) : (
         <Panel title="Load demo data">
-          <p className="text-[13.5px] mb-4">Adds fictional demonstration records for training or evaluation.</p>
+          <p className="text-[13.5px] mb-4">{d.pack
+            ? <>Loads the demo pack <b>{d.pack.name}</b> ({d.pack.projects} projects, {d.pack.people} sample people). {d.pack.description}</>
+            : "Adds fictional demonstration records for training or evaluation."}</p>
           <Button loading={load.isPending} onClick={() => confirm("Load demonstration data into this installation?") && load.mutate()}>Load demo data</Button>
         </Panel>
       )}

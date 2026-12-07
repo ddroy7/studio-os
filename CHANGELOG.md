@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 - Build-time edition branding (`packaging/apply_edition.py`, Release workflow input `edition_b64`): a per-office installer with its own name, icon, wizard images, Program Files / ProgramData folders, AppId, control-panel and tray name, and pre-set company name, tagline, colours and logo. Editions are supplied per build and never committed. See docs/BRANDING.md.
+- Demo packs (`backend/app/services/demo_pack.py`): office-specific demonstration data (projects with photos and source links, departments, sample people, tasks, files and messages) supplied as a plain-data `demo-pack` folder next to the installer or in the data folder. Demo mode loads it instead of the built-in fictional demo; the setup wizard pre-selects demonstration mode and the banner shows the pack's note. Removal deletes everything it created. See docs/BRANDING.md.
 
 ## [0.2.0] — 2026-12-06
 

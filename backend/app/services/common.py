@@ -39,6 +39,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "deadline_warning_days": 2,
     "backup": {"daily_enabled": True, "daily_time": "02:00", "keep": 14, "last_daily": ""},
     "demo_mode": False,
+    "demo_banner": "",
     "setup_complete": False,
     "install_mode": "",
     "message_retention_days": 0,

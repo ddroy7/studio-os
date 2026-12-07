@@ -254,8 +254,10 @@ def restore(bid: int, body: RestoreIn, p: Principal = Depends(require("backup.ma
 @router.get("/demo/status")
 def demo_status(p: Principal = Depends(require("demo.manage")), db: Session = Depends(get_db)):
     from ..services.demo import demo_counts, read_credentials
+    from ..services.demo_pack import pack_info
 
-    return {"demo_mode": all_settings(db).get("demo_mode"), "counts": demo_counts(db), "credentials": read_credentials()}
+    return {"demo_mode": all_settings(db).get("demo_mode"), "counts": demo_counts(db), "credentials": read_credentials(),
+            "pack": pack_info()}
 
 
 class RemoveDemoIn(In):

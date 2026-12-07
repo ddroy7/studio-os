@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import secrets
 import shutil
+from pathlib import Path
 from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import func, select, text
@@ -77,6 +78,15 @@ def _pw() -> str:
 
 
 def load_demo(db: Session, admin_user_id: int, run_scan: bool = True) -> dict:
+    """Load the office's demo pack when one is present (see demo_pack.py), otherwise the built-in fictional demo."""
+    from .demo_pack import load_pack, pack_info
+
+    if pack_info() is not None:  # a present but unreadable pack falls back to the built-in demo
+        return load_pack(db, admin_user_id, run_scan)
+    return _load_builtin(db, admin_user_id, run_scan)
+
+
+def _load_builtin(db: Session, admin_user_id: int, run_scan: bool = True) -> dict:
     from ..api.chat import ensure_announcements, ensure_project_channel
     from . import search as sx
 
@@ -358,6 +368,9 @@ def remove_demo_data(db: Session, keep_user_id: int) -> dict:
         db.query(ChatMessage).filter(ChatMessage.user_id.in_(demo_users)).delete(synchronize_session=False)
     for model in (FileTransfer, TimeEntry, LeaveRequest, Attendance, Meeting, Task, SiteReport, RFI, Material):
         db.query(model).filter(model.is_demo.is_(True)).delete(synchronize_session=False)
+    covers = get_settings().data_dir / "project-covers"
+    for (cover,) in db.execute(select(Project.cover_image).where(Project.is_demo.is_(True), Project.cover_image != "")):
+        (covers / Path(cover).name).unlink(missing_ok=True)  # copies made by the demo loader only
     if demo_projects:
         db.query(Project).filter(Project.id.in_(demo_projects)).delete(synchronize_session=False)
     db.query(StorageRoot).filter(StorageRoot.is_demo.is_(True)).delete(synchronize_session=False)
@@ -367,6 +380,7 @@ def remove_demo_data(db: Session, keep_user_id: int) -> dict:
     if demo_users:
         db.query(User).filter(User.id.in_(demo_users)).delete(synchronize_session=False)
     set_setting(db, "demo_mode", False)
+    set_setting(db, "demo_banner", "")
     db.flush()
     from . import search as sx
 

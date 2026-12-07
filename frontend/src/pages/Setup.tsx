@@ -22,7 +22,7 @@ export default function Setup() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<any>(null);
 
-  useEffect(() => { api("/setup/status").then(setStatus); }, []);
+  useEffect(() => { api("/setup/status").then((st: any) => { setStatus(st); if (st?.demo_pack) setMode("demo"); }); }, []);
   // A branded build pre-fills its company name (still editable here and later in Settings).
   useEffect(() => { if (branding?.edition && branding.company_name) setCompany((c) => c || branding.company_name); }, [branding]);
   const appName = branding?.app_name || "Studio OS";
@@ -80,7 +80,9 @@ export default function Setup() {
         {step === 1 && (
           <div className="grid gap-3">
             {([["server", "Main office server", "Start with an empty database for real office records. Recommended for production."],
-              ["demo", "Local demonstration", "Loads clearly marked fictional demo people, projects and files. Remove them later in Settings."]] as const)
+              ["demo", "Local demonstration", status?.demo_pack
+                ? `Loads the included demo pack "${status.demo_pack.name}" (${status.demo_pack.projects} projects, ${status.demo_pack.people} sample people). ${status.demo_pack.description} Remove it later in Settings.`
+                : "Loads clearly marked fictional demo people, projects and files. Remove them later in Settings."]] as const)
               .map(([k, t, d]) => (
                 <button key={k} onClick={() => setMode(k)} className={cx("text-left border p-4", mode === k ? "border-primary bg-surface" : "border-line hover:bg-surface")}>
                   <div className="font-semibold">{t}</div><div className="text-muted text-[12px] mt-1">{d}</div>

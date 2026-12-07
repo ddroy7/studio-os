@@ -8,7 +8,7 @@ export type Me = {
   permissions: string[];
   csrf_token: string;
   settings: { company_name: string; app_name: string; tagline: string; brand: any; currency: string; timezone: string;
-    demo_mode: boolean; weekly_holidays: string[]; work_hours: any };
+    demo_mode: boolean; demo_banner?: string; weekly_holidays: string[]; work_hours: any };
   version: string;
 };
 

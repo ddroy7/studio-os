@@ -627,10 +627,10 @@ export function Avatar({ name, size = 24, online }: { name?: string; size?: numb
   );
 }
 
-export function DemoBanner() {
+export function DemoBanner({ text }: { text?: string }) {
   return (
     <div className="bg-primary text-on-primary text-[12.5px] text-center py-1 font-medium">
-      Demo mode — the records shown are fictional. Remove them in System → Settings before production use.
+      {text || "Demo mode — the records shown are fictional. Remove them in System → Settings before production use."}
     </div>
   );
 }
