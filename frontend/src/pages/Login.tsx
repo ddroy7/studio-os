@@ -32,11 +32,11 @@ export function BrandBlock({ dark = false, branding }: { dark?: boolean; brandin
       <div className={dark ? "text-white" : ""}>
         <div className="flex items-center gap-3">
           {branding?.has_logo && logoOk ? (
-            <span className={`h-11 w-11 rounded-sm flex items-center justify-center overflow-hidden ${dark ? "bg-white" : ""}`}>
+            <span className={`h-11 w-11 shrink-0 rounded-sm flex items-center justify-center overflow-hidden ${dark ? "bg-white" : ""}`}>
               <img src="/api/branding/logo" alt="" className="max-h-10 max-w-10 object-contain" onError={() => setLogoOk(false)} />
             </span>
           ) : (
-            <span className={`h-11 w-11 rounded-sm flex items-center justify-center text-[16px] font-bold ${dark ? "bg-white text-black" : "bg-primary text-on-primary"}`}>
+            <span className={`h-11 w-11 shrink-0 rounded-sm flex items-center justify-center text-[16px] font-bold ${dark ? "bg-white text-black" : "bg-primary text-on-primary"}`}>
               {brandInitials(company)}
             </span>
           )}
