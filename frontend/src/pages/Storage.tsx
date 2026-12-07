@@ -347,7 +347,7 @@ function ManualMap({ open, onClose, roots, onDone }: { open: boolean; onClose: (
   return (
     <Modal open={open} onClose={onClose} title="Manual folder mapping" footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!rid || !rel.trim() || !pid} loading={m.isPending} onClick={() => m.mutate()}>Map folder</Button></>}>
       <Field label="Location"><Select value={rid ?? ""} onChange={(e) => setRootId(Number(e.target.value))} options={roots.map((r) => ({ value: r.id, label: r.name }))} /></Field>
-      <Field label="Folder (relative path)" required hint="The folder must already be in the index, e.g. 2026_Dhaka_Club_Competition"><Input value={rel} onChange={(e) => setRel(e.target.value)} /></Field>
+      <Field label="Folder (relative path)" required hint="The folder must already be in the index, e.g. 2026_Example_Project"><Input value={rel} onChange={(e) => setRel(e.target.value)} /></Field>
       <Field label="Project" required><ProjectSelect value={pid} onChange={setPid} /></Field>
     </Modal>
   );

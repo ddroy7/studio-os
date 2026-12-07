@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 /** Display density is a per-device preference (stored in this browser only). */
 export type Density = "comfortable" | "compact";
-const KEY = "dsos.density";
+const KEY = "studioos.density";
 
 export function readDensity(): Density {
   try { return localStorage.getItem(KEY) === "compact" ? "compact" : "comfortable"; } catch { return "comfortable"; }
@@ -15,12 +15,12 @@ export function useDensity() {
   useEffect(() => {
     applyDensity(density);
     try { localStorage.setItem(KEY, density); } catch { /* storage unavailable */ }
-    window.dispatchEvent(new CustomEvent("dsos-density", { detail: density }));
+    window.dispatchEvent(new CustomEvent("studioos-density", { detail: density }));
   }, [density]);
   useEffect(() => {
     const h = (e: Event) => setDensity((e as CustomEvent).detail);
-    window.addEventListener("dsos-density", h);
-    return () => window.removeEventListener("dsos-density", h);
+    window.addEventListener("studioos-density", h);
+    return () => window.removeEventListener("studioos-density", h);
   }, []);
   return [density, setDensity] as const;
 }

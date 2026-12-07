@@ -1,10 +1,10 @@
 # LAN deployment (office network)
 
-> **Status: LAN access has NOT been tested by the developer in a real office network.** The code paths (binding to `0.0.0.0`, LAN address detection, cookies, WebSocket origin check) exist and the localhost default is covered by automated tests, but multi-PC use on Dialogue Studio's network, Windows firewall behaviour on the office PCs, NAS/UNC access under the server account, and HTTPS with an office certificate have not been verified. Test carefully and report results.
+> **Status: LAN access has NOT been tested by the developer in a real office network.** The code paths (binding to `0.0.0.0`, LAN address detection, cookies, WebSocket origin check) exist and the localhost default is covered by automated tests, but multi-PC use on a real office network, Windows firewall behaviour on the office PCs, NAS/UNC access under the server account, and HTTPS with an office certificate have not been verified. Test carefully and report results.
 
 ## Model
 
-One office PC (the "server PC") runs Dialogue Studio OS. Other PCs use a browser to open `http://<server-ip>:8780`. Nothing is installed on the other PCs. The server reads project folders from its own disks or from network shares it can reach.
+One office PC (the "server PC") runs Studio OS. Other PCs use a browser to open `http://<server-ip>:8780`. Nothing is installed on the other PCs. The server reads project folders from its own disks or from network shares it can reach.
 
 ## Before enabling
 
@@ -27,10 +27,10 @@ To disable: switch it off and restart; the server binds `127.0.0.1` again.
 Either tick the installer task *Allow office-network access on the PRIVATE network profile only*, or run in an elevated prompt:
 
 ```bat
-netsh advfirewall firewall add rule name="Dialogue Studio OS" dir=in action=allow protocol=TCP localport=8780 profile=private
+netsh advfirewall firewall add rule name="Studio OS" dir=in action=allow protocol=TCP localport=8780 profile=private
 ```
 
-Use your port if you changed it. Do **not** create rules for the Public or Domain profiles unless your IT administrator decides so, and never disable the firewall. The uninstaller removes the rule named "Dialogue Studio OS".
+Use your port if you changed it. Do **not** create rules for the Public or Domain profiles unless your IT administrator decides so, and never disable the firewall. The uninstaller removes the rule named "Studio OS".
 
 ## Static IP / stable name
 
@@ -38,7 +38,7 @@ Give the server PC a fixed address so bookmarks keep working:
 
 * Preferred: a **DHCP reservation** for the server PC's MAC address in the office router.
 * Alternative: a static IP outside the router's DHCP range.
-* Optional: a local DNS name (router or internal DNS), e.g. `dsos.office.lan`.
+* Optional: a local DNS name (router or internal DNS), e.g. `studioos.office.lan`.
 
 ## HTTPS with an office certificate (optional, untested)
 

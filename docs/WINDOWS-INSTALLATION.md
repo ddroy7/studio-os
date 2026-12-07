@@ -6,34 +6,34 @@ Applies to the packaged build produced by `.github/workflows/release.yml` (PyIns
 
 | File | What it is |
 |---|---|
-| `DialogueStudioOS-Setup.exe` | Installer (Inno Setup 6, 64-bit, requires administrator rights) |
-| `DialogueStudioOS-Portable.zip` | Same program folder plus `portable.flag`; data stays next to the executable |
+| `StudioOS-Setup.exe` | Installer (Inno Setup 6, 64-bit, requires administrator rights) |
+| `StudioOS-Portable.zip` | Same program folder plus `portable.flag`; data stays next to the executable |
 | `SHA256SUMS.txt` | SHA-256 checksums of the two files above |
 
 Both contain two programs:
 
-* `DialogueStudioOS-Server.exe` — the server (same flags as `python -m app.server`: `--port`, `--version`, `--migrate-only`, `--backup`, `--status`).
-* `DialogueStudioOS.exe` — a small control panel: open the app, copy the address, start/stop/restart the server, back up now, open the data folder, write a diagnostics report (JSON in `logs\`, no passwords or database contents). If `pystray` is bundled (the release workflow installs it) it also shows a notification-area icon; closing the window then hides it and the server keeps running.
+* `StudioOS-Server.exe` — the server (same flags as `python -m app.server`: `--port`, `--version`, `--migrate-only`, `--backup`, `--status`).
+* `StudioOS.exe` — a small control panel: open the app, copy the address, start/stop/restart the server, back up now, open the data folder, write a diagnostics report (JSON in `logs\`, no passwords or database contents). If `pystray` is bundled (the release workflow installs it) it also shows a notification-area icon; closing the window then hides it and the server keeps running.
 
 ## Installer or portable?
 
 | | Installer | Portable ZIP |
 |---|---|---|
-| Program location | `C:\Program Files\DialogueStudioOS` | Any folder you can write to (not Program Files) |
-| Data location | `%ProgramData%\DialogueStudioOS` (normally `C:\ProgramData\DialogueStudioOS`) | `<extracted folder>\data` |
+| Program location | `C:\Program Files\StudioOS` | Any folder you can write to (not Program Files) |
+| Data location | `%ProgramData%\StudioOS` (normally `C:\ProgramData\StudioOS`) | `<extracted folder>\data` |
 | Start menu / desktop shortcuts | Yes (desktop optional) | No |
 | Start with Windows | Optional task (unchecked by default) | Manual |
 | Firewall rule | Optional task (unchecked by default), Private profile only | None |
 | Intended use | The office's main server PC | Evaluation/testing |
 
-`%ProgramData%\DialogueStudioOS` is created with *Users: Modify* permission so the server works when started by a normal user. This also means **any local Windows account on that PC can read and modify the database, backups and uploads** — use the server PC only with trusted local accounts, and protect it with Windows sign-in.
+`%ProgramData%\StudioOS` is created with *Users: Modify* permission so the server works when started by a normal user. This also means **any local Windows account on that PC can read and modify the database, backups and uploads** — use the server PC only with trusted local accounts, and protect it with Windows sign-in.
 
 ## Verify the download first
 
 In PowerShell, in the download folder:
 
 ```powershell
-Get-FileHash .\DialogueStudioOS-Setup.exe -Algorithm SHA256
+Get-FileHash .\StudioOS-Setup.exe -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 
@@ -49,20 +49,20 @@ The builds are **not code-signed**. The release workflow contains no signing ste
 
 ## Installer steps
 
-1. Run `DialogueStudioOS-Setup.exe` (UAC prompt: administrator rights are required to write to Program Files).
+1. Run `StudioOS-Setup.exe` (UAC prompt: administrator rights are required to write to Program Files).
 2. Optional tasks:
    * *Create a desktop shortcut* (checked by default).
-   * *Start the server automatically when Windows starts* — creates a shortcut in the **all-users Startup folder** that runs `DialogueStudioOS.exe --start`. No Windows service is installed.
-   * *Allow office-network access on the PRIVATE network profile only (port 8780)* — runs `netsh advfirewall firewall add rule name="Dialogue Studio OS" dir=in action=allow protocol=TCP localport=8780 profile=private`. This does **not** enable LAN access by itself; that must still be enabled inside the app.
-3. The installer runs `DialogueStudioOS-Server.exe --migrate-only` ("Preparing the database (existing data is preserved)…").
+   * *Start the server automatically when Windows starts* — creates a shortcut in the **all-users Startup folder** that runs `StudioOS.exe --start`. No Windows service is installed.
+   * *Allow office-network access on the PRIVATE network profile only (port 8780)* — runs `netsh advfirewall firewall add rule name="Studio OS" dir=in action=allow protocol=TCP localport=8780 profile=private`. This does **not** enable LAN access by itself; that must still be enabled inside the app.
+3. The installer runs `StudioOS-Server.exe --migrate-only` ("Preparing the database (existing data is preserved)…").
 4. Optionally starts the control panel with `--start --open`, which starts the server and opens `http://127.0.0.1:8780` → first-run setup wizard (see [INSTALLATION.md](INSTALLATION.md#first-run-setup-wizard)).
 
 The installer does not change Defender, SmartScreen or UAC settings and does not install services.
 
 ## Portable use
 
-1. Extract the ZIP to a writable folder (e.g. `D:\DialogueStudioOS`).
-2. Run `DialogueStudioOS.exe` → *Open Dialogue Studio OS*.
+1. Extract the ZIP to a writable folder (e.g. `D:\StudioOS`).
+2. Run `StudioOS.exe` → *Open Studio OS*.
 3. Data is in the `data` subfolder. Copy that folder to keep it.
 
 ## Updating
@@ -71,12 +71,12 @@ Run the newer installer over the existing installation. The data folder is reuse
 
 ## Uninstalling
 
-*Settings → Apps → Dialogue Studio OS → Uninstall*. The uninstaller:
+*Settings → Apps → Studio OS → Uninstall*. The uninstaller:
 
-* stops `DialogueStudioOS-Server.exe` and `DialogueStudioOS.exe` (forced `taskkill /F`),
-* removes the firewall rule named "Dialogue Studio OS",
+* stops `StudioOS-Server.exe` and `StudioOS.exe` (forced `taskkill /F`),
+* removes the firewall rule named "Studio OS",
 * removes program files and shortcuts,
-* **keeps** `%ProgramData%\DialogueStudioOS` (database, backups, uploads, issued documents, logs) and shows a message saying so.
+* **keeps** `%ProgramData%\StudioOS` (database, backups, uploads, issued documents, logs) and shows a message saying so.
 
 Original project folders were never modified. Delete the data folder manually only after confirming you have a restorable backup.
 
@@ -84,7 +84,7 @@ Original project folders were never modified. Delete the data folder manually on
 
 | Problem | Check |
 |---|---|
-| Control panel says the server did not start | `%ProgramData%\DialogueStudioOS\logs\dsos.log`; port 8780 in use by another program; another server instance already running (exit code 3). |
+| Control panel says the server did not start | `%ProgramData%\StudioOS\logs\studioos.log`; port 8780 in use by another program; another server instance already running (exit code 3). |
 | Two PCs both run the server against the same data folder | Prevented: the second one exits because of `server.lock`. |
 | Stop from the control panel | Uses `taskkill /F` (forced). SQLite in WAL mode tolerates this, but stop when nobody is saving. |
 | Other PCs cannot connect | See [LAN-DEPLOYMENT.md](LAN-DEPLOYMENT.md). |

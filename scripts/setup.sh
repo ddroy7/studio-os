@@ -18,4 +18,4 @@ fi
 (cd backend && "$PY" -m app.server --migrate-only)
 echo
 echo "Setup complete. Start with: scripts/start.sh  →  http://127.0.0.1:8780"
-echo "Data folder: $DSOS_DATA_DIR"
+echo "Data folder: $STUDIOOS_DATA_DIR"

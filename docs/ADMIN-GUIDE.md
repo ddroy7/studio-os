@@ -85,7 +85,7 @@ Settings per location: monitoring on/off, watchdog on/off (off for network share
 | Setting | Notes |
 |---|---|
 | Company name, app name, tagline | Shown in UI and PDFs |
-| Brand colours, logo | See [BRAND-GUIDELINES.md](BRAND-GUIDELINES.md). Logo: PNG/JPG/WebP under 2 MB. |
+| Brand colours, logo | See [BRANDING.md](BRANDING.md). Logo: PNG/JPG/WebP under 2 MB. |
 | Timezone, currency | Default `Asia/Dhaka`, `BDT` |
 | Project code format | Placeholders `{year}`, `{yy}`, `{seq:03d}` |
 | Drawing name pattern | Suggestion only; files are never renamed |

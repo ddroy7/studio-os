@@ -24,6 +24,8 @@ async function loginOk(page: Page, user: string, pw: string) {
 test("first-run setup wizard creates the super administrator", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("First-run setup")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled(); // company name is required
+  await page.getByLabel(/^Company or studio name/).fill("E2E Example Studio");
   await page.getByRole("button", { name: "Continue" }).click(); // welcome
   await page.getByRole("button", { name: /Main office server/ }).click();
   await page.getByRole("button", { name: "Continue" }).click();
@@ -41,6 +43,7 @@ test("first-run setup wizard creates the super administrator", async ({ page }) 
   await page.getByRole("button", { name: "Open the dashboard" }).click();
   await expect(page.getByRole("link", { name: "Storage Management" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Backup and Restore" })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Main navigation" }).getByText("E2E Example Studio")).toBeVisible();
 });
 
 test("administrator creates an employee with a one-time temporary password", async ({ page }) => {
@@ -65,7 +68,7 @@ test("employee must change the temporary password and sees only employee modules
   await page.getByRole("button", { name: "Change password" }).click();
   await expect(page).not.toHaveURL(/force=1/, { timeout: 10_000 });
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "My Tasks" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "My Tasks", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Storage Management" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "User Management" })).toHaveCount(0);
   await page.goto("/settings");
@@ -77,7 +80,7 @@ test("employee must change the temporary password and sees only employee modules
 
 test("signing out ends the session", async ({ page }) => {
   await loginOk(page, "e2e.junior", empPw);
-  await expect(page.getByRole("link", { name: "My Tasks" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "My Tasks", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login/);
   const r = await page.request.get("/api/auth/me");

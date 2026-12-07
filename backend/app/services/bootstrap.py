@@ -13,7 +13,7 @@ from ..db import session_scope
 from ..models import Designation, LeavePolicy, Permission, ProjectTemplate, Role, RolePermission
 from ..security.rbac import DEFAULT_DESIGNATIONS, PERMISSIONS, ROLES
 
-log = logging.getLogger("dsos.bootstrap")
+log = logging.getLogger("studioos.bootstrap")
 
 TEMPLATES = {
     "standard": ("Standard architectural project", [
@@ -78,7 +78,7 @@ def migrate() -> dict:
     head = head_revision()
     backup_path = None
     if cur and cur != head:
-        dest = s.backup_dir / f"dsos-pre_update-{cur}-{datetime.now():%Y%m%d-%H%M%S}.sqlite3"
+        dest = s.backup_dir / f"studioos-pre_update-{cur}-{datetime.now():%Y%m%d-%H%M%S}.sqlite3"
         src = sqlite3.connect(s.database_path.as_posix())
         dst = sqlite3.connect(dest.as_posix())
         with dst:

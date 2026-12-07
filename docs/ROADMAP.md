@@ -25,7 +25,7 @@ Honest list of what version 0.1.0 does **not** do, checked against the code. Not
 | CAD/BIM preview | No preview or thumbnails for DWG/RVT/SKP/IFC etc. | Download / open natively |
 | Calendar sync | No iCal/ICS export or external calendar sync | |
 | Unicode PDFs | No Unicode font bundled (`brand/fonts/` empty), Bangla text is not rendered in PDFs | Add Noto Sans TTFs |
-| Official branding | Logo and colours not verified | See [BRAND-GUIDELINES.md](BRAND-GUIDELINES.md) |
+| Company branding | Set per office in Settings (template ships neutral) | See [BRANDING.md](BRANDING.md) |
 | License | No license chosen | See [LICENSE-DECISION.md](LICENSE-DECISION.md) |
 | End-to-end UI tests | Playwright covers only sign-in/setup/account flows (5 tests); projects, files, transfers, messaging and backups are covered by backend API tests, not by browser tests | |
 | Multi-server | Single server process per data folder (enforced by lock); no clustering/replication | By design |
@@ -39,9 +39,9 @@ Honest list of what version 0.1.0 does **not** do, checked against the code. Not
 | Pre-update migration backups are not recorded in `backup_records`; the integrity-check connection is not closed | `backend/app/services/bootstrap.py` (`migrate`) |
 | `employees.view_all` never enforced | `backend/app/api/people.py` (`list_employees`) |
 | `config.json` keys `host` and `secret_key` unused | `backend/app/config.py` |
-| PyInstaller spec comment says the server has no console window, but `console=True` | `packaging/pyinstaller/dsos.spec` |
-| Windows stop (script, launcher, uninstaller) uses `taskkill /F` (forced) rather than a graceful shutdown | `scripts/stop.bat`, `packaging/launcher/dsos_launcher.py` |
-| Installer grants *Users: Modify* on the data folder (all local accounts can read the database) | `packaging/windows/DialogueStudioOS.iss` `[Dirs]` |
+| PyInstaller spec comment says the server has no console window, but `console=True` | `packaging/pyinstaller/studioos.spec` |
+| Windows stop (script, launcher, uninstaller) uses `taskkill /F` (forced) rather than a graceful shutdown | `scripts/stop.bat`, `packaging/launcher/studioos_launcher.py` |
+| Installer grants *Users: Modify* on the data folder (all local accounts can read the database) | `packaging/windows/StudioOS.iss` `[Dirs]` |
 
 ## Possible next steps (suggested order)
 

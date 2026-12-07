@@ -2,7 +2,7 @@
 
 ## Status: no license assigned — all rights reserved (pending)
 
-No open-source or commercial license has been chosen for Dialogue Studio OS. Until the owner decides:
+No open-source or commercial license has been chosen for Studio OS. Until the owner decides:
 
 * The code, documentation and assets in this repository are **proprietary, all rights reserved**.
 * No permission is granted to copy, modify, distribute or sublicense it outside the owner's organisation.

@@ -54,7 +54,7 @@ class DocPDF(FPDF):
         self.set_y(-12)
         self.set_font(self.family, "", 7)
         self.set_text_color(120, 120, 120)
-        self.cell(0, 5, _safe(f"Generated {datetime.now():%d %b %Y %H:%M} · Dialogue Studio OS · page {self.page_no()}", self.family),
+        self.cell(0, 5, _safe(f"Generated {datetime.now():%d %b %Y %H:%M} · Studio OS · page {self.page_no()}", self.family),
                   align="R")
 
     def kv(self, k: str, v: str, w: float = 40):
@@ -133,5 +133,5 @@ def transmittal_pdf(db: Session, t: Transmittal) -> bytes:
     pdf.set_font(pdf.family, "", 6.5)
     pdf.set_text_color(110, 110, 110)
     pdf.multi_cell(0, 4, _safe("This transmittal records the documents listed above. Delivery is recorded manually; "
-                               "Dialogue Studio OS does not send email.", pdf.family))
+                               "Studio OS does not send email.", pdf.family))
     return bytes(pdf.output())

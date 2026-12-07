@@ -20,9 +20,9 @@ from ..models import FileRecord, FileScanJob, ProjectFolderMapping, StorageRoot,
 from .matcher import refresh_suggestions
 from .paths import category_for, detect_revision, is_ignored, normalize_rel
 
-log = logging.getLogger("dsos.scanner")
+log = logging.getLogger("studioos.scanner")
 
-_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="dsos-scan")  # bounded concurrency
+_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="studioos-scan")  # bounded concurrency
 _root_locks: dict[int, threading.Lock] = {}
 _locks_guard = threading.Lock()
 

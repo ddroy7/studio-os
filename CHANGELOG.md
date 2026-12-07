@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-06
+
+Neutral template. The repository no longer names any company; each office ("company edition") sets its identity in the app.
+
+### Changed
+- Product renamed to **Studio OS** everywhere (code, installer, data folder `StudioOS`, environment variables `STUDIOOS_*`, launcher and packaging file names).
+- Neutral defaults: company name "Your Studio", tagline "People. Projects. Files.", project codes `PRJ-{year}-{seq:03d}`.
+- Demo data is entirely fictional (DEMO Riverside Library, DEMO Cafe Interior, DEMO Housing Competition Entry, DEMO Residential Project, DEMO Office Interior Fit-out); no real projects or sources.
+- Sign-in page, setup wizard and sidebar show the configured company name, tagline and logo (two-letter mark from the company name when no logo is uploaded).
+- `docs/BRAND-GUIDELINES.md` replaced by [docs/BRANDING.md](docs/BRANDING.md) (how to brand a company edition).
+
+### Added
+- First-run setup asks for the company or studio name.
+- Public `GET /api/branding` (company name, application name, tagline, whether a logo exists) for the sign-in page.
+- Project cover photos: upload / replace / remove on the project page (project managers and administrators); images are re-encoded to JPEG, max 1600 px, metadata dropped; shown in the project header, Projects grid and dashboard project list.
+- Administrator dashboard: **Department workload** panel (open tasks, due soon, overdue and planned load per department; planning aid, not a performance measure).
+
+### Fixed
+- Sidebar Approvals counter counted each timesheet entry; it now counts people, matching the Approvals page.
+
+### Upgrade note
+- Installations made with the 0.1.x pilot used a different data folder name and `DSOS_*` variables; 0.2.0 uses `StudioOS` and `STUDIOOS_*`. To keep an existing pilot installation's data, point `STUDIOOS_DATA_DIR` at the old folder or move the folder before upgrading.
+
 ## [0.1.1] — 2026-12-06
 
 Pilot UI/UX refinement. No database schema change; no change to permissions or approval rules. 0.1.0 remains available unchanged.
@@ -49,7 +72,7 @@ Initial release.
 
 ### Added
 
-- **Core platform**: FastAPI backend serving a React SPA from one process; SQLite (WAL, foreign keys) with Alembic migration `0001`; data folder outside the source tree (`DSOS_DATA_DIR`, `%ProgramData%\DialogueStudioOS`, portable mode, `<repo>/.data` for source installs); `config.json` for server settings.
+- **Core platform**: FastAPI backend serving a React SPA from one process; SQLite (WAL, foreign keys) with Alembic migration `0001`; data folder outside the source tree (`STUDIOOS_DATA_DIR`, `%ProgramData%\StudioOS`, portable mode, `<repo>/.data` for source installs); `config.json` for server settings.
 - **Server CLI**: `--port`, `--version`, `--migrate-only`, `--backup`, `--status`; single-instance lock on the data folder; automatic verified pre-update backup before schema migrations.
 - **First-run setup wizard**: demo or server mode, Super Administrator creation, backup folder, initial project folders, optional LAN access.
 - **Security**: Argon2id password hashing and password policy; server-side sessions with hashed tokens; per-session CSRF tokens; `SameSite=Strict` HttpOnly cookies; login rate limiting and account lockout; forced change of temporary passwords; session listing and revocation; security headers and CSP; localhost-only binding by default, LAN only by explicit administrator action; optional TLS; path-traversal and symlink defences; upload limits; downloads as attachments with `nosniff`; audit log.

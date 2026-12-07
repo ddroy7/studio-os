@@ -46,7 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (m) {
       setCsrf(m.csrf_token);
       applyBrand(m.settings.brand, m.user.theme);
-      document.title = m.settings.app_name || "Dialogue Studio OS";
+      document.title = m.settings.app_name || "Studio OS";
     }
   }, []);
 
@@ -69,8 +69,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     refresh();
     const onUnauth = () => setMeState(null);
-    window.addEventListener("dsos:unauthorized", onUnauth);
-    return () => window.removeEventListener("dsos:unauthorized", onUnauth);
+    window.addEventListener("studioos:unauthorized", onUnauth);
+    return () => window.removeEventListener("studioos:unauthorized", onUnauth);
   }, [refresh]);
 
   const logout = useCallback(async () => {

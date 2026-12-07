@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Dialogue Studio OS is an office management system for **Dialogue Studio**, an architecture practice at 2/5 Block G Lalmatia, Dhaka 1207, founded 2020 (tagline: *Architecture. People. Projects.*). It brings people, projects, tasks, project files, document issue and internal communication into one application that runs on a single office computer.
+Studio OS is an office management system for architecture, interior and construction practices. This repository is a neutral template; each office sets its own name and branding (see [BRANDING.md](BRANDING.md)). It brings people, projects, tasks, project files, document issue and internal communication into one application that runs on a single office computer.
 
 ## Design principles (as implemented)
 

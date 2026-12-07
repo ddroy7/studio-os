@@ -1,22 +1,22 @@
 // Captures the UI review screenshots (1440×900) from a running local demo instance.
 // Usage (from frontend/):  node tests/visual/capture.mjs <out-dir> [width] [height]
-// Needs the demo data loaded at http://127.0.0.1:8780 (credentials are read from the local,
-// git-ignored .data/configuration files — nothing is printed or written to the screenshots folder
+// Needs the demo data loaded at STUDIOOS_CAPTURE_URL (default http://127.0.0.1:8780); credentials are read from
+// STUDIOOS_CAPTURE_CONFIG (default the local, git-ignored .data/configuration folder — nothing is printed or written to the screenshots folder
 // except images). Absolute local paths are masked.
 import { chromium } from "@playwright/test";
 import { readFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 
 const root = resolve(process.cwd(), "..");
-const out = resolve(process.argv[2] ?? "../docs/screenshots/ui") + "/";
+const out = resolve(process.argv[2] ?? "../docs/screenshots") + "/";
 const W = Number(process.argv[3] ?? 1440), H = Number(process.argv[4] ?? 900);
 mkdirSync(out, { recursive: true });
-const cfg = root + "/.data/configuration/";
+const cfg = (process.env.STUDIOOS_CAPTURE_CONFIG ?? root + "/.data/configuration") + "/";
 const admin = Object.fromEntries(readFileSync(cfg + "local-admin-credentials.txt", "utf8").split("\n")
   .filter((l) => l.includes(": ")).map((l) => l.split(": ")));
 const demo = JSON.parse(readFileSync(cfg + "demo-credentials.json", "utf8"));
 const junior = demo.find((d) => d.username === "demo.junior");
-const B = "http://127.0.0.1:8780";
+const B = process.env.STUDIOOS_CAPTURE_URL ?? "http://127.0.0.1:8780";
 const browser = await chromium.launch();
 const mask = (page) => [page.locator("text=/\\/Users\\//"), page.locator("text=/[A-Z]:\\\\Users\\\\/")];
 
@@ -47,7 +47,7 @@ async function shot(page, path, name, wait = 1200) {
 const a = await session(admin.username, admin.password);
 const projects = await (await a.request.get(B + "/api/projects")).json();
 const items = Array.isArray(projects) ? projects : projects.items;
-const resi = items.find((p) => p.code === "DS-2026-D04") ?? items[0];
+const resi = items.find((p) => p.code === "PRJ-2026-D04") ?? items[0];
 await shot(a, "/", "02-admin-dashboard");
 await shot(a, "/projects", "04-projects");
 await shot(a, `/projects/${resi.id}`, "05-project-workspace");

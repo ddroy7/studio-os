@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../hooks/useAuth";
 import { api, errMsg } from "../services/api";
 import { Button, Checkbox, Field, Input, KV, cx } from "../components/ui";
-import { BrandBlock } from "./Login";
+import { BrandBlock, useBranding } from "./Login";
 
 const STEPS = ["Welcome", "Installation mode", "Administrator", "Data storage", "Project files", "Network", "Finish"];
 
@@ -11,6 +11,8 @@ export default function Setup() {
   const [step, setStep] = useState(0);
   const [status, setStatus] = useState<any>(null);
   const [mode, setMode] = useState<"demo" | "server">("server");
+  const [company, setCompany] = useState("");
+  const branding = useBranding();
   const [admin, setAdmin] = useState({ full_name: "", username: "", password: "", confirm: "" });
   const [backupDir, setBackupDir] = useState("");
   const [folders, setFolders] = useState<string[]>([""]);
@@ -23,14 +25,14 @@ export default function Setup() {
   useEffect(() => { api("/setup/status").then(setStatus); }, []);
 
   const pwOk = admin.password.length >= 10 && admin.password === admin.confirm;
-  const canNext = [true, true, !!admin.full_name && admin.username.length >= 3 && pwOk, true, true, !lan || lanConfirm, true][step];
+  const canNext = [company.trim().length > 0, true, !!admin.full_name && admin.username.length >= 3 && pwOk, true, true, !lan || lanConfirm, true][step];
 
   const finish = async () => {
     setBusy(true);
     setErr("");
     try {
       const r = await api("/setup/complete", { method: "POST", body: {
-        install_mode: mode, admin: { full_name: admin.full_name, username: admin.username, password: admin.password },
+        install_mode: mode, company_name: company.trim(), admin: { full_name: admin.full_name, username: admin.username, password: admin.password },
         backup_dir: backupDir, project_folders: folders.filter((f) => f.trim()), lan_enabled: lan, lan_confirmed: lan && lanConfirm } });
       setResult(r);
       setStep(6);
@@ -44,7 +46,7 @@ export default function Setup() {
   return (
     <div className="min-h-full grid md:grid-cols-[300px_1fr]">
       <aside className="bg-[#1f1f1f] text-white p-8 space-y-8">
-        <BrandBlock dark />
+        <BrandBlock dark branding={branding} />
         <ol className="space-y-1.5 text-[12.5px]">
           {STEPS.map((s, i) => (
             <li key={s} className={cx("flex gap-2", i === step ? "text-white font-semibold" : "text-white/50")}>
@@ -59,18 +61,23 @@ export default function Setup() {
 
         {step === 0 && (
           <div className="space-y-3 text-[13px]">
-            <p>Welcome to <b>Dialogue Studio OS</b> — the local office system for projects, people, files and communication.</p>
+            <p>Welcome to <b>Studio OS</b> — the local office system for projects, people, files and communication.</p>
             <p className="text-muted">Everything runs on this computer. No cloud service, paid API or internet connection is needed for daily use.
               Existing project files are indexed in place and never moved, renamed or modified.</p>
             {status && <KV items={[["Version", status.version], ["Data folder", <code key="d">{status.data_dir}</code>],
               ["Database", <code key="db">{status.database_path}</code>]]} />}
+            <div className="max-w-md pt-2">
+              <Field label="Company or studio name" required hint="Shown on the sign-in page, sidebar and reports. You can change it, the colours and the logo later in Settings.">
+                <Input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="e.g. Your Studio Ltd." />
+              </Field>
+            </div>
           </div>
         )}
 
         {step === 1 && (
           <div className="grid gap-3">
             {([["server", "Main office server", "Start with an empty database for real office records. Recommended for production."],
-              ["demo", "Local demonstration", "Loads clearly marked fictional demo people, projects and files, plus three publicly documented projects. Remove them later in Settings."]] as const)
+              ["demo", "Local demonstration", "Loads clearly marked fictional demo people, projects and files. Remove them later in Settings."]] as const)
               .map(([k, t, d]) => (
                 <button key={k} onClick={() => setMode(k)} className={cx("text-left border p-4", mode === k ? "border-primary bg-surface" : "border-line hover:bg-surface")}>
                   <div className="font-semibold">{t}</div><div className="text-muted text-[12px] mt-1">{d}</div>
@@ -92,7 +99,7 @@ export default function Setup() {
         {step === 3 && status && (
           <div className="space-y-4 max-w-lg">
             <KV items={[["Application data", <code key="a">{status.data_dir}</code>], ["Database", <code key="b">{status.database_path}</code>]]} />
-            <p className="text-[12px] text-muted">The data and database location are chosen by the installer (default <code>C:\ProgramData\DialogueStudioOS</code> on Windows).
+            <p className="text-[12px] text-muted">The data and database location are chosen by the installer (default <code>C:\ProgramData\StudioOS</code> on Windows).
               To use another drive, reinstall choosing a different data folder, or follow docs/INSTALLATION.md.</p>
             <Field label="Backup folder (optional)" hint={`Default: ${status.backup_dir}. Prefer another drive or a NAS folder.`}>
               <Input placeholder={status.backup_dir} value={backupDir} onChange={(e) => setBackupDir(e.target.value)} />

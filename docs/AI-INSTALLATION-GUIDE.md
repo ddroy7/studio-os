@@ -1,21 +1,23 @@
 # AI assistant installation guide
 
-A step-by-step checklist for an AI assistant (or any technician) installing Dialogue Studio OS for the office. Work through it in order, tick each item, and finish with an honest report. The office administrator ("the admin") is the human decision-maker throughout.
+A step-by-step checklist for an AI assistant (or any technician) installing Studio OS for the office. Work through it in order, tick each item, and finish with an honest report. The office administrator ("the admin") is the human decision-maker throughout.
 
-## Current release
+## Release to install
+
+Fill in this table for the release you are installing before sending the guide (links are on the repository's GitHub *Releases* page).
 
 | | |
 |---|---|
-| Version | **0.1.1 — pilot release** (GitHub pre-release; 0.1.0 remains available at `releases/tag/v0.1.0`) |
-| Release page | https://github.com/ddroy7/dialogue-studio-os/releases/tag/v0.1.1 |
-| Installer | https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.1/DialogueStudioOS-Setup.exe |
-| Portable ZIP | https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.1/DialogueStudioOS-Portable.zip |
-| Checksums | https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.1/SHA256SUMS.txt |
-| Windows guide | https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.1/INSTALLATION-WINDOWS.md |
+| Version | `vX.Y.Z` |
+| Release page | `https://github.com/<owner>/<repository>/releases/tag/vX.Y.Z` |
+| Installer | `StudioOS-Setup.exe` |
+| Portable ZIP | `StudioOS-Portable.zip` |
+| Checksums | `SHA256SUMS.txt` |
+| Windows guide | `INSTALLATION-WINDOWS.md` |
 
 A ready-made prompt for ChatGPT or another assistant is in [CHATGPT-INSTALL-PROMPT.md](CHATGPT-INSTALL-PROMPT.md).
 
-The repository is **private**. The links work only in a browser signed in to a GitHub account that has access to `ddroy7/dialogue-studio-os`. An AI assistant cannot download them itself: the admin (or a person they authorize) downloads the files on the office PC. Do not re-host the installer on a public site.
+The repository is **private**. The links work only in a browser signed in to a GitHub account that has access to the repository. An AI assistant cannot download them itself: the admin (or a person they authorize) downloads the files on the office PC. Do not re-host the installer on a public site.
 
 ## Ground rules (read first)
 
@@ -38,8 +40,8 @@ The repository is **private**. The links work only in a browser signed in to a G
 
 ### B. Verify the download
 
-- [ ] The admin, signed in to GitHub with access to the private repository, downloads `DialogueStudioOS-Setup.exe` and `SHA256SUMS.txt` from the [release page](https://github.com/ddroy7/dialogue-studio-os/releases/tag/v0.1.1) into `Downloads`.
-- [ ] In PowerShell: `cd $HOME\Downloads; (Get-FileHash .\DialogueStudioOS-Setup.exe -Algorithm SHA256).Hash.ToLower()` and compare with the `DialogueStudioOS-Setup.exe` line in `SHA256SUMS.txt` (`Get-Content .\SHA256SUMS.txt`). **Stop if they differ.**
+- [ ] The admin, signed in to GitHub with access to the private repository, downloads `StudioOS-Setup.exe` and `SHA256SUMS.txt` from the release page into `Downloads`.
+- [ ] In PowerShell: `cd $HOME\Downloads; (Get-FileHash .\StudioOS-Setup.exe -Algorithm SHA256).Hash.ToLower()` and compare with the `StudioOS-Setup.exe` line in `SHA256SUMS.txt` (`Get-Content .\SHA256SUMS.txt`). **Stop if they differ.**
 - [ ] Tell the admin the build is unsigned and SmartScreen may warn; the admin decides whether to choose *More info → Run anyway*.
 
 ### C. Install
@@ -48,7 +50,7 @@ The repository is **private**. The links work only in a browser signed in to a G
 - [ ] Leave *Allow office-network access* **unchecked** unless the admin has already decided on LAN use.
 - [ ] *Start with Windows*: only if the admin wants it on this PC.
 - [ ] Let the installer finish the "Preparing the database" step.
-- [ ] Confirm: `"C:\Program Files\DialogueStudioOS\DialogueStudioOS-Server.exe" --version` prints `0.1.1`.
+- [ ] Confirm: `"C:\Program Files\StudioOS\StudioOS-Server.exe" --version` prints `0.1.1`.
 
 (Source install instead: [INSTALLATION.md](INSTALLATION.md).)
 
@@ -74,7 +76,7 @@ Indexing is read-only: nothing in these folders is changed.
 
 ### F. Functional test with a temporary test employee
 
-There is **no delete for users, employees, projects or tasks** in this version; test records can only be deactivated/archived. Name them clearly so they are recognisable afterwards (e.g. `TEST Temporary Employee`, username `test.temp`, project `TEST – Installation check`). Alternative: run the functional test against a throwaway data folder (`DSOS_DATA_DIR`) on a source install so nothing remains in the office database.
+There is **no delete for users, employees, projects or tasks** in this version; test records can only be deactivated/archived. Name them clearly so they are recognisable afterwards (e.g. `TEST Temporary Employee`, username `test.temp`, project `TEST – Installation check`). Alternative: run the functional test against a throwaway data folder (`STUDIOOS_DATA_DIR`) on a source install so nothing remains in the office database.
 
 - [ ] Create a test employee with an account (role *Employee*). The app shows a one-time temporary password **to the admin**.
 - [ ] In a second browser (or private window), the admin signs in as the test user and sets a new password (forced change).

@@ -1,5 +1,5 @@
 /**
- * Dialogue Studio OS UI kit — monochrome, thin borders, minimal rounding, no gradients.
+ * Studio OS UI kit — monochrome, thin borders, minimal rounding, no gradients.
  * Every page builds from these primitives so typography, spacing, density and status
  * colours stay consistent. Tokens live in src/styles/index.css.
  *

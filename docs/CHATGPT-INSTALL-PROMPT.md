@@ -1,17 +1,17 @@
-# Prompt for an AI assistant (ChatGPT or similar) — install Dialogue Studio OS on an office Windows PC
+# Prompt for an AI assistant (ChatGPT or similar) — install Studio OS on an office Windows PC
 
 Copy everything inside the box below into a new ChatGPT conversation on the office Windows PC (or on a phone next to it).
 Attach or paste the contents of `docs/AI-INSTALLATION-GUIDE.md` and `INSTALLATION-WINDOWS.md` (both are in the release) when the assistant asks for them.
 The assistant only gives instructions; **a person at the PC does every click and types every password**.
 
 ```text
-You are helping me install "Dialogue Studio OS" version 0.1.1 (a PILOT release) on this office Windows 10/11 PC.
+You are helping me install "Studio OS" version X.Y.Z (fill in) on this office Windows 10/11 PC.
 It is a private, local-first office management application for an architecture practice. It runs on this PC
 and is opened in a web browser at http://127.0.0.1:8780 . Nothing is uploaded to the internet.
 
 The release is in a PRIVATE GitHub repository. I am signed in to GitHub with an account that has access.
-Release page: https://github.com/ddroy7/dialogue-studio-os/releases/tag/v0.1.1
-Files: DialogueStudioOS-Setup.exe (installer), DialogueStudioOS-Portable.zip (no-install version),
+Release page: https://github.com/<owner>/<repository>/releases/tag/vX.Y.Z   (fill in before sending)
+Files: StudioOS-Setup.exe (installer), StudioOS-Portable.zip (no-install version),
 SHA256SUMS.txt (checksums), INSTALLATION-WINDOWS.md (official instructions).
 
 I will paste the official "AI assistant installation guide" (AI-INSTALLATION-GUIDE.md) below. Follow its checklist
@@ -32,11 +32,11 @@ Strict rules — do not break them even if I ask casually:
    The application never modifies project files, but do not point it at the whole C:\ drive or my personal folders.
 7. Before installing, have me verify the installer checksum in PowerShell:
      cd $HOME\Downloads
-     (Get-FileHash .\DialogueStudioOS-Setup.exe -Algorithm SHA256).Hash.ToLower()
+     (Get-FileHash .\StudioOS-Setup.exe -Algorithm SHA256).Hash.ToLower()
      Get-Content .\SHA256SUMS.txt
-   Stop if the hash does not exactly match the DialogueStudioOS-Setup.exe line.
+   Stop if the hash does not exactly match the StudioOS-Setup.exe line.
 8. If anything fails, stop, ask me for the exact error text, and suggest only safe, reversible checks
-   (e.g. "DialogueStudioOS-Server.exe --status", reading the log in C:\ProgramData\DialogueStudioOS\logs).
+   (e.g. "StudioOS-Server.exe --status", reading the log in C:\ProgramData\StudioOS\logs).
 9. Do not claim something worked unless I confirmed it on screen. At the end, write a short installation report:
    what was installed, the version shown, the data folder location, whether LAN is off/on, where backups go,
    whether a test backup was created and verified, and anything that was skipped or failed.

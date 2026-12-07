@@ -1,8 +1,10 @@
-# Dialogue Studio OS
+# Studio OS
 
-Local-first office management system for **Dialogue Studio** (architecture practice, 2/5 Block G Lalmatia, Dhaka 1207, founded 2020). Tagline: *Architecture. People. Projects.*
+Local-first office management system for architecture, interior and construction practices.
 
-Version **0.1.1** (pilot) (see [CHANGELOG.md](CHANGELOG.md)).
+This repository is the **neutral template**: no company is named in the code. Each office enters its own company name in the setup wizard and sets its tagline, colours, logo and project photos in *Settings → Company & branding* — see [docs/BRANDING.md](docs/BRANDING.md).
+
+Version **0.2.0** (template) (see [CHANGELOG.md](CHANGELOG.md)).
 
 This README is written so that another developer or AI assistant can understand, install, configure, test and troubleshoot the system **without asking the original developer**. Every statement below was checked against the code in this repository. Items that have not been tested are marked as such.
 
@@ -29,7 +31,7 @@ It is **not** a cloud service. It never sends email, never uploads data anywhere
 
 ### Interface (0.1.1)
 
-Monochrome architectural interface with a 25/16/14px type scale, sentence-case labels, and status colour used only for function (always with text and an icon). Sidebar groups: Workspace, Communication, People, Management, System — collapsible, icon-only mode with tooltips, and per-user counters. Personal display density (Comfortable/Compact) under Account → Preferences. Before/after screenshots at 1440×900: [`docs/screenshots/ui-before/`](docs/screenshots/ui-before/) and [`docs/screenshots/ui-after/`](docs/screenshots/ui-after/) (regenerate with `node tests/visual/capture.mjs <folder>` from `frontend/` against a local demo instance).
+Monochrome architectural interface with a 25/16/14px type scale, sentence-case labels, and status colour used only for function (always with text and an icon). Sidebar groups: Workspace, Communication, People, Management, System — collapsible, icon-only mode with tooltips, and per-user counters. Personal display density (Comfortable/Compact) under Account → Preferences. Screenshots of the neutral demo: [`docs/screenshots/`](docs/screenshots/) (regenerate with `STUDIOOS_CAPTURE_URL=… node tests/visual/capture.mjs ../docs/screenshots` from `frontend/` against a demo instance).
 
 ## 2. Technology stack
 
@@ -62,7 +64,7 @@ backend/
   tests/               pytest suite (mandatory scenarios 1–30 + security regressions)
 frontend/              React SPA (src/layouts/nav.ts defines the navigation)
 scripts/               setup/start/stop/status/backup/test (.sh and .bat), make_demo_storage.py
-packaging/             pyinstaller/dsos.spec, launcher/dsos_launcher.py, windows/DialogueStudioOS.iss, build_release.py
+packaging/             pyinstaller/studioos.spec, launcher/studioos_launcher.py, windows/StudioOS.iss, build_release.py
 demo-storage/          small synthetic project folders used only by demo mode and tests
 docs/                  documentation (this set)
 ```
@@ -80,40 +82,40 @@ scripts/stop.sh      # graceful stop (SIGTERM)
 scripts/backup.sh    # create + verify a database backup
 ```
 
-`setup.sh` is safe to re-run; it never deletes or resets an existing database. The source-install data folder is `<repo>/.data` (git-ignored) unless `DSOS_DATA_DIR` is set.
+`setup.sh` is safe to re-run; it never deletes or resets an existing database. The source-install data folder is `<repo>/.data` (git-ignored) unless `STUDIOOS_DATA_DIR` is set.
 
-Frontend hot-reload development: run the backend (`scripts/start.sh`), then `cd frontend && npm run dev` (Vite on `http://127.0.0.1:5173`, proxies `/api` incl. WebSocket to `DSOS_BACKEND` or `http://127.0.0.1:8780`).
+Frontend hot-reload development: run the backend (`scripts/start.sh`), then `cd frontend && npm run dev` (Vite on `http://127.0.0.1:5173`, proxies `/api` incl. WebSocket to `STUDIOOS_BACKEND` or `http://127.0.0.1:8780`).
 
 **First-run setup wizard** (shown while the database has no users): choose *demo* or *server* mode, create the Super Administrator (full name, username, password — the human types the password), optionally a backup folder, optional project folders (absolute paths the server can reach) and whether to enable LAN access. See [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
 ## 5. Windows installation
 
-**Current release: [v0.1.1 pilot](https://github.com/ddroy7/dialogue-studio-os/releases/tag/v0.1.1)** — [Setup.exe](https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.1/DialogueStudioOS-Setup.exe) · [Portable ZIP](https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.1/DialogueStudioOS-Portable.zip) · [SHA256SUMS.txt](https://github.com/ddroy7/dialogue-studio-os/releases/download/v0.1.1/SHA256SUMS.txt) (private repository: sign in to GitHub with an account that has access). AI assistants installing for the office follow [docs/AI-INSTALLATION-GUIDE.md](docs/AI-INSTALLATION-GUIDE.md); a copy-paste prompt for ChatGPT is in [docs/CHATGPT-INSTALL-PROMPT.md](docs/CHATGPT-INSTALL-PROMPT.md).
+**Releases** are built by `release.yml` and published on this repository's GitHub *Releases* page (private repository: sign in to GitHub with an account that has access). Pilot releases v0.1.0 and v0.1.1 used an earlier product name in their file names. AI assistants installing for the office follow [docs/AI-INSTALLATION-GUIDE.md](docs/AI-INSTALLATION-GUIDE.md); a copy-paste prompt for ChatGPT is in [docs/CHATGPT-INSTALL-PROMPT.md](docs/CHATGPT-INSTALL-PROMPT.md).
 
-Two release artifacts are produced by `release.yml`: `DialogueStudioOS-Setup.exe` (installer) and `DialogueStudioOS-Portable.zip`, plus `SHA256SUMS.txt`. Builds are **not code-signed**; Windows SmartScreen may show "Windows protected your PC". Verify the SHA-256 checksum instead of disabling any protection. Uninstalling keeps all data. Full instructions: [docs/WINDOWS-INSTALLATION.md](docs/WINDOWS-INSTALLATION.md). Source install on Windows: `scripts\setup.bat`, `scripts\start.bat`.
+Two release artifacts are produced by `release.yml`: `StudioOS-Setup.exe` (installer) and `StudioOS-Portable.zip`, plus `SHA256SUMS.txt`. Builds are **not code-signed**; Windows SmartScreen may show "Windows protected your PC". Verify the SHA-256 checksum instead of disabling any protection. Uninstalling keeps all data. Full instructions: [docs/WINDOWS-INSTALLATION.md](docs/WINDOWS-INSTALLATION.md). Source install on Windows: `scripts\setup.bat`, `scripts\start.bat`.
 
 ## 6. Data locations
 
 The data directory is resolved in this order (`backend/app/config.py`):
 
-1. `DSOS_DATA_DIR` environment variable
+1. `STUDIOOS_DATA_DIR` environment variable
 2. Packaged build with `portable.flag` next to the executable → `<exe folder>\data`
-3. Packaged build on Windows → `%PROGRAMDATA%\DialogueStudioOS` (normally `C:\ProgramData\DialogueStudioOS`)
-4. Packaged build elsewhere → `~/.local/share/DialogueStudioOS`
+3. Packaged build on Windows → `%PROGRAMDATA%\StudioOS` (normally `C:\ProgramData\StudioOS`)
+4. Packaged build elsewhere → `~/.local/share/StudioOS`
 5. Running from source → `<repo>/.data`
 
 Inside it:
 
 | Path | Content |
 |---|---|
-| `database/dsos.sqlite3` (+ `-wal`, `-shm`) | The database (unless `database_path` is set in config) |
+| `database/studioos.sqlite3` (+ `-wal`, `-shm`) | The database (unless `database_path` is set in config) |
 | `configuration/config.json` | Server configuration (see below) |
 | `configuration/demo-credentials.json` | Demo account passwords (only while demo data is loaded) |
 | `configuration/logo.*` | Uploaded office logo |
 | `uploads/` | Uploaded file versions (`uploads/versions/<file id>/`), HR documents (`uploads/hr/<employee id>/`) |
 | `issued-documents/<year>/<random>/` | Immutable issued snapshots (copied files, marked read-only) |
 | `backups/` | Database backups (unless `backup_dir` is set) |
-| `logs/dsos.log` | Rotating application log (5 MB × 5); `logs/server.out` when started by `start.sh` |
+| `logs/studioos.log` | Rotating application log (5 MB × 5); `logs/server.out` when started by `start.sh` |
 | `tmp/` | Temporary folders for isolated restore tests |
 | `demo-storage/` | Copy of the demo project folders (demo mode only; removed with demo data) |
 | `server.lock`, `server.pid` | Single-instance lock and PID of the running server |
@@ -128,14 +130,14 @@ Real configuration lives in `<data>/configuration/config.json`, created with def
 |---|---|---|
 | `port` | `8780` | HTTP(S) port (overridden by `--port`) |
 | `lan_enabled` | `false` | `false` → bind `127.0.0.1`; `true` → bind `0.0.0.0`. Changed by the setup wizard or *Settings → Network* (needs restart) |
-| `database_path` | `""` | Empty → `<data>/database/dsos.sqlite3` |
+| `database_path` | `""` | Empty → `<data>/database/studioos.sqlite3` |
 | `backup_dir` | `""` | Empty → `<data>/backups` |
 | `session_hours` | `12` | Session lifetime and cookie max-age |
 | `max_upload_mb` | `512` | Upload limit for file versions and HR documents |
 | `tls_cert`, `tls_key` | `""` | Both set → Uvicorn serves HTTPS and cookies get `Secure` |
 | `host`, `secret_key` | — | Present in the file but **not used** by the current code |
 
-Office settings (company name, tagline, brand colours, timezone `Asia/Dhaka`, currency `BDT`, code formats, work hours, weekly holidays, backup schedule, etc.) are stored in the database table `application_settings` and edited in the web UI (*Settings*). The only environment variable is `DSOS_DATA_DIR` (see [.env.example](.env.example)); there are no secrets in environment variables.
+Office settings (company name, tagline, brand colours, timezone `Asia/Dhaka`, currency `BDT`, code formats, work hours, weekly holidays, backup schedule, etc.) are stored in the database table `application_settings` and edited in the web UI (*Settings*). The only environment variable is `STUDIOOS_DATA_DIR` (see [.env.example](.env.example)); there are no secrets in environment variables.
 
 ## 8. Running tests
 
@@ -156,8 +158,8 @@ Results of the latest run are recorded in [docs/TEST-REPORT.md](docs/TEST-REPORT
 
 | Symptom | Cause / fix |
 |---|---|
-| `Another Dialogue Studio OS server is already using this data folder` (exit 3) | A server already holds `<data>/server.lock`. Use `scripts/status.sh` / the launcher; stop it first. |
-| `scripts/start.sh` says "Server did not start" | Read `<data>/logs/server.out` and `<data>/logs/dsos.log`. Typical: port 8780 in use (start with `--port`), missing dependencies (re-run `setup.sh`). |
+| `Another Studio OS server is already using this data folder` (exit 3) | A server already holds `<data>/server.lock`. Use `scripts/status.sh` / the launcher; stop it first. |
+| `scripts/start.sh` says "Server did not start" | Read `<data>/logs/server.out` and `<data>/logs/studioos.log`. Typical: port 8780 in use (start with `--port`), missing dependencies (re-run `setup.sh`). |
 | Browser shows JSON "Frontend build not found" | `frontend/dist` is missing. Run `cd frontend && npm ci && npm run build` (Node 20+). |
 | Status reports "not running" although HTTPS is configured | `--status` always probes `http://127.0.0.1:<port>/api/health`, so it cannot see a TLS-only server. Check the browser instead. (Known limitation.) |
 | A project folder cannot be added | The path must be absolute (or UNC `\\SERVER\Share\...`), reachable by the account running the server, and must not overlap an existing storage location. |
@@ -191,7 +193,7 @@ More: [docs/ADMIN-GUIDE.md](docs/ADMIN-GUIDE.md), [docs/BACKUP-RESTORE.md](docs/
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) / [docs/DATABASE-SCHEMA.md](docs/DATABASE-SCHEMA.md) | Internals |
 | [docs/FILE-MANAGEMENT.md](docs/FILE-MANAGEMENT.md) / [docs/PERMISSIONS.md](docs/PERMISSIONS.md) / [docs/SECURITY.md](docs/SECURITY.md) | Files, access control, security |
 | [docs/LAN-DEPLOYMENT.md](docs/LAN-DEPLOYMENT.md) / [docs/BACKUP-RESTORE.md](docs/BACKUP-RESTORE.md) | Operations |
-| [docs/BRAND-GUIDELINES.md](docs/BRAND-GUIDELINES.md) / [docs/LICENSE-DECISION.md](docs/LICENSE-DECISION.md) / [docs/ROADMAP.md](docs/ROADMAP.md) | Branding status, licensing, open items |
+| [docs/BRANDING.md](docs/BRANDING.md) / [docs/LICENSE-DECISION.md](docs/LICENSE-DECISION.md) / [docs/ROADMAP.md](docs/ROADMAP.md) | Branding a company edition, licensing, open items |
 
 ## 12. License
 

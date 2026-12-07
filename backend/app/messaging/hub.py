@@ -8,7 +8,7 @@ from collections import defaultdict
 
 from fastapi import WebSocket
 
-log = logging.getLogger("dsos.ws")
+log = logging.getLogger("studioos.ws")
 
 
 class Hub:

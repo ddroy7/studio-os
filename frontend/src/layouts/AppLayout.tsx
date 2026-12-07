@@ -8,21 +8,22 @@ import { get, patch, post } from "../services/api";
 import { Avatar, DemoBanner, IconButton, Modal, cx, fmtDateTime, toast } from "../components/ui";
 import { visibleNav, type CounterKey, type NavItem } from "./nav";
 import { applyBrand } from "../hooks/useAuth";
+import { brandInitials } from "../pages/Login";
 
 function Wordmark({ collapsed }: { collapsed: boolean }) {
   const { me } = useAuth();
   const [logoOk, setLogoOk] = useState(!!me?.settings.brand?.logo_path);
   return (
-    <Link to="/" className="flex items-center gap-2.5 px-3.5 h-14 border-b border-line shrink-0" aria-label="Dialogue Studio OS — dashboard">
+    <Link to="/" className="flex items-center gap-2.5 px-3.5 h-14 border-b border-line shrink-0" aria-label={`${me?.settings.app_name || "Studio OS"} — dashboard`}>
       {logoOk ? (
         <img src="/api/branding/logo" alt="" className="h-6 w-6 object-contain" onError={() => setLogoOk(false)} />
       ) : (
-        <span className="h-7 w-7 bg-primary text-on-primary text-[12px] font-bold flex items-center justify-center shrink-0 rounded-sm">DS</span>
+        <span className="h-7 w-7 bg-primary text-on-primary text-[12px] font-bold flex items-center justify-center shrink-0 rounded-sm">{brandInitials(me?.settings.company_name || "")}</span>
       )}
       {!collapsed && (
         <span className="leading-tight">
-          <span className="block font-semibold tracking-tight text-[14.5px]">{me?.settings.company_name ?? "Dialogue Studio"}</span>
-          <span className="block text-[12px] text-muted">Studio OS</span>
+          <span className="block font-semibold tracking-tight text-[14.5px]">{me?.settings.company_name || "Studio OS"}</span>
+          <span className="block text-[12px] text-muted">{me?.settings.app_name || "Studio OS"}</span>
         </span>
       )}
     </Link>
@@ -173,8 +174,8 @@ function NavEntry({ item, collapsed, count, onTip }: { item: NavItem; collapsed:
 
 export default function AppLayout() {
   const { me, has, logout, setMe } = useAuth();
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem("dsos.sidebar") === "1");
-  const [closedSections, setClosedSections] = useState<string[]>(() => readJSON("dsos.sidebar.sections", []));
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem("studioos.sidebar") === "1");
+  const [closedSections, setClosedSections] = useState<string[]>(() => readJSON("studioos.sidebar.sections", []));
   const [help, setHelp] = useState(false);
   const [tip, setTip] = useState<Tip>(null);
   const nav = useNavigate();
@@ -189,8 +190,8 @@ export default function AppLayout() {
   useLiveEvent("notification", refreshCounts);
   useEffect(() => { refreshCounts(); }, [loc.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => localStorage.setItem("dsos.sidebar", collapsed ? "1" : "0"), [collapsed]);
-  useEffect(() => localStorage.setItem("dsos.sidebar.sections", JSON.stringify(closedSections)), [closedSections]);
+  useEffect(() => localStorage.setItem("studioos.sidebar", collapsed ? "1" : "0"), [collapsed]);
+  useEffect(() => localStorage.setItem("studioos.sidebar.sections", JSON.stringify(closedSections)), [closedSections]);
   useEffect(() => {
     let g = false;
     let t: any;

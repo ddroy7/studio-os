@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
-const backend = process.env.DSOS_BACKEND ?? "http://127.0.0.1:8780";
+const backend = process.env.STUDIOOS_BACKEND ?? "http://127.0.0.1:8780";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],

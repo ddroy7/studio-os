@@ -13,14 +13,15 @@ from sqlalchemy.orm import Session
 
 from ..models import AppSetting, AuditLog, Notification, User, utcnow
 
-log = logging.getLogger("dsos")
+log = logging.getLogger("studioos")
 
 DEFAULT_SETTINGS: dict[str, Any] = {
-    "company_name": "Dialogue Studio",
-    "app_name": "Dialogue Studio OS",
-    "tagline": "Architecture. People. Projects.",
+    # Neutral template defaults: each office sets its own name, tagline, colours and logo in
+    # Settings -> Company & branding (see docs/BRANDING.md). No company is named in the code.
+    "company_name": "Your Studio",
+    "app_name": "Studio OS",
+    "tagline": "People. Projects. Files.",
     "brand": {
-        # Branding verification pending: neutral monochrome palette (see docs/BRAND-GUIDELINES.md)
         "primary": "#1F1F1F",
         "accent": "#5A5A5A",
         "background": "#FFFFFF",
@@ -30,7 +31,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     },
     "timezone": "Asia/Dhaka",
     "currency": "BDT",
-    "project_code_format": "DS-{year}-{seq:03d}",
+    "project_code_format": "PRJ-{year}-{seq:03d}",
     "drawing_name_pattern": "{project}-{discipline}-{number}-R{rev:02d}",
     "work_hours": {"start": "09:30", "end": "18:30"},
     "weekly_holidays": ["Friday"],

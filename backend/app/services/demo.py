@@ -1,8 +1,6 @@
 """DEMO MODE seed data.
 
-* Three publicly documented projects are recorded with their public source URL and
-  ``data_origin='public_verified'``. Only facts present on the public pages are used.
-* Everything else (people, clients, tasks, workflows) is fictional and named "Demo …".
+* Every project, person, client and workflow here is fictional and named "DEMO …" / "Demo …".
 * Every seeded row carries ``is_demo=True`` so it can be removed in one step.
 * Demo account passwords are random per installation and stored only in
   <data>/configuration/demo-credentials.json (visible to the Super Administrator).
@@ -38,26 +36,21 @@ DEMO_PEOPLE = [
     ("demo.intern", "Demo Architectural Intern", "Architectural Intern", "employee", "Architecture"),
 ]
 
-PUBLIC_PROJECTS = [
-    dict(code="DS-2023-D01", name="Kolpotoru", project_type="renovation", status="completed",
-         location="Road 27, Dhanmondi, Dhaka", completion_date=date(2023, 12, 31), progress=100,
-         description="Renovation with structural retrofitting. Public credit: design and construction by Dialogue Studio. "
-                     "Construction duration: 10 months. Completed December 2023.",
-         tags=["renovation", "structural retrofitting", "public record"], template_key="renovation",
-         source="https://prantography.com/architecture-interior/kolpotoru/", folder_hint="2023_Kolpotoru"),
-    dict(code="DS-2025-D02", name="The Cozy Bean", project_type="interior", status="completed",
-         location="Dhanmondi, Dhaka", completion_date=date(2025, 5, 31), progress=100,
-         description="Restaurant interior. Public credit: design and construction by Dialogue Studio. Completed May 2025.",
-         tags=["restaurant", "interior", "public record"], template_key="interior",
-         source="https://prantography.com/architecture-interior/the-cozy-bean/", folder_hint="2025_The_Cozy_Bean"),
-    dict(code="DS-2026-D03", name="Dhaka Club Limited Architectural Design Competition", project_type="competition",
-         status="archived", location="Dhaka", progress=0,
-         description="Institutional architectural competition. Publicly documented as a competition entry shared in 2026. "
-                     "The competition result, client contract and construction status are NOT known and are not assumed.",
-         tags=["competition", "institutional", "public record"], template_key="competition",
-         source="https://www.megabizdir.com/BD/Dhaka/107577959054034/Dialogue-Studio (could not be re-fetched on "
-                "2026-12-06: HTTP 403; details as provided in the project brief)",
-         folder_hint="2026_Dhaka_Club_Competition"),
+# Fictional archive projects so dashboards, files and search have history to show.
+# No real company, client or project is named in the template (see docs/BRANDING.md).
+ARCHIVE_PROJECTS = [
+    dict(code="PRJ-2023-D01", name="DEMO Riverside Library", project_type="institutional", status="completed",
+         location="Fictional site", completion_date=date(2023, 12, 31), progress=100,
+         description="Fictional completed library project used to demonstrate the project archive.",
+         tags=["institutional", "demo"], template_key="standard", folder_hint="2023_DEMO_Riverside_Library"),
+    dict(code="PRJ-2025-D02", name="DEMO Cafe Interior", project_type="interior", status="completed",
+         location="Fictional site", completion_date=date(2025, 5, 31), progress=100,
+         description="Fictional completed cafe interior used to demonstrate the project archive.",
+         tags=["interior", "demo"], template_key="interior", folder_hint="2025_DEMO_Cafe_Interior"),
+    dict(code="PRJ-2026-D03", name="DEMO Housing Competition Entry", project_type="competition",
+         status="archived", location="Fictional site", progress=0,
+         description="Fictional competition entry used to demonstrate archived work.",
+         tags=["competition", "demo"], template_key="competition", folder_hint="2026_DEMO_Housing_Competition"),
 ]
 
 
@@ -128,22 +121,21 @@ def load_demo(db: Session, admin_user_id: int, run_scan: bool = True) -> dict:
     db.flush()
 
     projects = {}
-    for spec in PUBLIC_PROJECTS:
+    for spec in ARCHIVE_PROJECTS:
         s = dict(spec)
         hint = s.pop("folder_hint")
-        pr = Project(**s, data_origin="public_verified", is_demo=True,
-                     notes="Verified public information only (see Source). Workflow records attached to this project are fictional demo data.")
+        pr = Project(**s, data_origin="fictional_demo", is_demo=True, notes="Fictional demo project.")
         db.add(pr)
         db.flush()
         db.add(ProjectAlias(project_id=pr.id, alias=hint))
         projects[pr.name] = pr
-    res = Project(code="DS-2026-D04", name="DEMO Residential Project", client_id=c1.id, project_type="residential",
+    res = Project(code="PRJ-2026-D04", name="DEMO Residential Project", client_id=c1.id, project_type="residential",
                   status="active", priority="high", location="Dhaka (fictional site)", manager_id=pa,
                   description="Fictional four-storey residence used to demonstrate live workflows.",
                   start_date=today - timedelta(days=60), target_date=today + timedelta(days=150), progress=35,
                   data_origin="fictional_demo", template_key="standard", tags=["demo"], is_demo=True,
                   site_area="3 katha (demo)", built_up_area="6,000 sft (demo)")
-    office = Project(code="DS-2026-D05", name="DEMO Office Interior Fit-out", client_id=c2.id, project_type="interior",
+    office = Project(code="PRJ-2026-D05", name="DEMO Office Interior Fit-out", client_id=c2.id, project_type="interior",
                      status="proposal", location="Gulshan, Dhaka (fictional)", manager_id=pa,
                      description="Fictional office interior proposal.", start_date=today - timedelta(days=10),
                      target_date=today + timedelta(days=90), progress=5, data_origin="fictional_demo", template_key="interior",
@@ -169,7 +161,7 @@ def load_demo(db: Session, admin_user_id: int, run_scan: bool = True) -> dict:
         db.add(ProjectMember(project_id=res.id, user_id=uid, project_role=role, can_approve=ca))
     for uid, role, ca in [(pa, "manager", True), (it, "designer", False), (cad, "member", False)]:
         db.add(ProjectMember(project_id=office.id, user_id=uid, project_role=role, can_approve=ca))
-    db.add(ProjectMember(project_id=projects["The Cozy Bean"].id, user_id=it, project_role="designer"))
+    db.add(ProjectMember(project_id=projects["DEMO Cafe Interior"].id, user_id=it, project_role="designer"))
     db.add(ProjectConsultant(project_id=res.id, consultant_id=cons[0].id, role="Structural"))
     db.add(ProjectConsultant(project_id=res.id, consultant_id=cons[2].id, role="Contractor"))
     db.add_all([ProjectMilestone(project_id=res.id, title="Schematic design presentation", due_date=today + timedelta(days=6), kind="milestone"),
@@ -279,7 +271,7 @@ def load_demo(db: Session, admin_user_id: int, run_scan: bool = True) -> dict:
         ensure_project_channel(db, pr)
     db.flush()
     ann = db.execute(select(ChatChannel).where(ChatChannel.kind == "announcement")).scalar_one()
-    db.add(ChatMessage(channel_id=ann.id, user_id=dadmin, body="Welcome to Dialogue Studio OS (demo mode). All records here are demonstration data."))
+    db.add(ChatMessage(channel_id=ann.id, user_id=dadmin, body="Welcome to Studio OS (demo mode). All records here are demonstration data."))
     pch = db.execute(select(ChatChannel).where(ChatChannel.kind == "project", ChatChannel.project_id == res.id)).scalar_one()
     db.add(ChatMessage(channel_id=pch.id, user_id=pa, body="Team: please keep A101 revisions in 05_Working_Drawings and submit via the task."))
     db.add(ChatMessage(channel_id=pch.id, user_id=jr, body="Noted. R03 will be ready for review tomorrow."))
@@ -311,7 +303,7 @@ def _post_scan(db: Session, root_id: int, projects, users, pa, jr, cad, admin_id
 
     res = projects["DEMO Residential Project"]
     for m in db.execute(select(ProjectFolderMapping).where(ProjectFolderMapping.storage_root_id == root_id)).scalars():
-        if m.rel_path in ("DEMO_Residential_Project", "2025_The_Cozy_Bean") and m.suggested_project_id:
+        if m.rel_path in ("DEMO_Residential_Project", "2025_DEMO_Cafe_Interior") and m.suggested_project_id:
             apply_mapping(db, m, m.suggested_project_id, admin_id, "approved", "Demo seed")
     db.flush()
 
@@ -326,9 +318,9 @@ def _post_scan(db: Session, root_id: int, projects, users, pa, jr, cad, admin_id
     db.add(FilePermission(storage_root_id=root_id, rel_path=f"{base}/00_Administration", is_folder=True, principal_type="role",
                           principal_value="employee", actions=["view"], effect="deny", granted_by=admin_id,
                           note="Administration folder restricted"))
-    a101 = f(f"{base}/05_Working_Drawings/DS26D04-AR-A101-R02.pdf")
-    a301 = f(f"{base}/05_Working_Drawings/DS26D04-AR-A301-R01.pdf")
-    dxf = f(f"{base}/04_Design_Development/DS26D04-AR-A101-Ground_Floor_Plan.dxf")
+    a101 = f(f"{base}/05_Working_Drawings/PRJ26D04-AR-A101-R02.pdf")
+    a301 = f(f"{base}/05_Working_Drawings/PRJ26D04-AR-A301-R01.pdf")
+    dxf = f(f"{base}/04_Design_Development/PRJ26D04-AR-A101-Ground_Floor_Plan.dxf")
     if a101:
         db.add(TaskAttachment(task_id=t1.id, file_id=a101.id, added_by=pa))
     if dxf:
@@ -336,9 +328,9 @@ def _post_scan(db: Session, root_id: int, projects, users, pa, jr, cad, admin_id
     if a301:
         db.add(TaskAttachment(task_id=t5.id, file_id=a301.id, added_by=pa))
     for num, title, ff, rev, status in (("A101", "Ground floor plan", a101, "R02", "under_review"),
-                                        ("A201", "Front elevation", f(f"{base}/05_Working_Drawings/DS26D04-AR-A201-R01.pdf"), "R01", "wip"),
+                                        ("A201", "Front elevation", f(f"{base}/05_Working_Drawings/PRJ26D04-AR-A201-R01.pdf"), "R01", "wip"),
                                         ("A301", "Section A-A", a301, "R01", "shared")):
-        d = Drawing(project_id=res.id, drawing_number=f"DS26D04-AR-{num}", title=title, discipline="architectural",
+        d = Drawing(project_id=res.id, drawing_number=f"PRJ26D04-AR-{num}", title=title, discipline="architectural",
                     phase="Schematic design", current_revision=rev, prepared_by=jr if num != "A201" else cad,
                     file_id=ff.id if ff else None, status=status)
         db.add(d)

@@ -3,10 +3,10 @@
 Business data never lives in the source tree in production. Resolution order for the
 data directory:
 
-1. ``DSOS_DATA_DIR`` environment variable
+1. ``STUDIOOS_DATA_DIR`` environment variable
 2. Frozen (packaged) build with ``portable.flag`` next to the executable -> ``<exe dir>/data``
-3. Frozen build on Windows -> ``%PROGRAMDATA%\\DialogueStudioOS``
-4. Frozen build elsewhere -> ``~/.local/share/DialogueStudioOS``
+3. Frozen build on Windows -> ``%PROGRAMDATA%\\StudioOS``
+4. Frozen build elsewhere -> ``~/.local/share/StudioOS``
 5. Running from source -> ``<repo>/.data`` (git-ignored)
 """
 from __future__ import annotations
@@ -18,8 +18,8 @@ import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-APP_NAME = "Dialogue Studio OS"
-APP_VERSION = "0.1.1"
+APP_NAME = "Studio OS"
+APP_VERSION = "0.2.0"
 DEFAULT_PORT = 8780
 
 FROZEN = getattr(sys, "frozen", False)
@@ -37,7 +37,7 @@ def bundle_root() -> Path:
 
 
 def default_data_dir() -> Path:
-    env = os.environ.get("DSOS_DATA_DIR")
+    env = os.environ.get("STUDIOOS_DATA_DIR")
     if env:
         return Path(env).expanduser().resolve()
     if FROZEN:
@@ -45,8 +45,8 @@ def default_data_dir() -> Path:
         if (exe_dir / "portable.flag").exists():
             return exe_dir / "data"
         if os.name == "nt":
-            return Path(os.environ.get("PROGRAMDATA", r"C:\ProgramData")) / "DialogueStudioOS"
-        return Path.home() / ".local" / "share" / "DialogueStudioOS"
+            return Path(os.environ.get("PROGRAMDATA", r"C:\ProgramData")) / "StudioOS"
+        return Path.home() / ".local" / "share" / "StudioOS"
     return repo_root() / ".data"
 
 
@@ -57,7 +57,7 @@ class FileConfig:
     host: str = "127.0.0.1"
     port: int = DEFAULT_PORT
     lan_enabled: bool = False
-    database_path: str = ""  # empty -> <data>/database/dsos.sqlite3
+    database_path: str = ""  # empty -> <data>/database/studioos.sqlite3
     backup_dir: str = ""  # empty -> <data>/backups
     secret_key: str = field(default_factory=lambda: secrets.token_hex(32))
     session_hours: int = 12
@@ -91,7 +91,7 @@ class Settings:
     # Derived paths -------------------------------------------------------
     @property
     def database_path(self) -> Path:
-        return Path(self.file.database_path) if self.file.database_path else self.data_dir / "database" / "dsos.sqlite3"
+        return Path(self.file.database_path) if self.file.database_path else self.data_dir / "database" / "studioos.sqlite3"
 
     @property
     def database_url(self) -> str:

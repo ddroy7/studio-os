@@ -290,7 +290,7 @@ function Network({ s }: { s: any }) {
           </div>
           {res && (
             <div role="status" className="border border-line-strong rounded-sm p-3 text-[13px] space-y-1">
-              <div className="font-semibold flex items-center gap-1.5"><RefreshCw size={14} aria-hidden /> Restart Dialogue Studio OS for this to take effect.</div>
+              <div className="font-semibold flex items-center gap-1.5"><RefreshCw size={14} aria-hidden /> Restart Studio OS for this to take effect.</div>
               {(res.urls ?? []).length > 0 && <div>After restart, colleagues can connect at: {res.urls.map((u: string) => <code key={u} className="mr-2">{u}</code>)}</div>}
             </div>
           )}

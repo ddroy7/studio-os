@@ -53,6 +53,7 @@ function adminSections(audit: boolean): SectionDef[] {
   return [
     { key: "stats", label: "Key figures", col: "top" },
     { key: "projects", label: "Project progress", col: "main" },
+    { key: "departments", label: "Department workload", col: "main" },
     { key: "workload", label: "Team workload", col: "main" },
     ...(audit ? [{ key: "activity", label: "Recent activity", col: "main" as Col }] : []),
     { key: "files", label: "Recent file changes", col: "main" },
@@ -63,7 +64,7 @@ function adminSections(audit: boolean): SectionDef[] {
   ];
 }
 
-const LAYOUT_KEY = "dsos.dashboard.office.layout";
+const LAYOUT_KEY = "studioos.dashboard.office.layout";
 type LayoutState = { order: string[]; hidden: string[] };
 type Layout = ReturnType<typeof useDashLayout>;
 
@@ -186,6 +187,7 @@ function AdminDashboard({ layout }: { layout: Layout }) {
     stats: () => <AdminStats c={c} />,
     projects: () => <ProjectProgress rows={d.project_progress ?? []} today={today} />,
     workload: () => <Workload rows={d.workload ?? []} />,
+    departments: () => <DepartmentWorkload rows={d.department_workload ?? []} />,
     activity: () => (
       <Panel title="Recent activity" pad={false} actions={<Link to="/activity" className="t-small underline">Open activity log</Link>}>
         <ul className="divide-y divide-line">
@@ -272,9 +274,15 @@ function ProjectProgress({ rows, today }: { rows: any[]; today: string }) {
                 const overdue = !!p.target_date && p.target_date < today && !done;
                 return (
                   <tr key={p.id}>
-                    <td className="min-w-[200px]">
-                      <Link to={`/projects/${p.id}`} className="hover:underline font-medium">{p.name}</Link>
-                      <span className="block font-mono text-[12px] text-muted">{p.code}<span className="2xl:hidden">{p.phase ? ` · ${p.phase}` : ""}</span></span>
+                    <td className="min-w-[240px]">
+                      <div className="flex items-center gap-3">
+                        {p.cover_url ? <img src={p.cover_url} alt="" loading="lazy" className="h-9 w-14 object-cover rounded-sm shrink-0 border border-line" />
+                          : <span className="h-9 w-14 rounded-sm bg-surface-2 shrink-0" aria-hidden />}
+                        <span className="min-w-0">
+                          <Link to={`/projects/${p.id}`} className="hover:underline font-medium">{p.name}</Link>
+                          <span className="block font-mono text-[12px] text-muted">{p.code}<span className="2xl:hidden">{p.phase ? ` · ${p.phase}` : ""}</span></span>
+                        </span>
+                      </div>
                     </td>
                     <td className="hidden 2xl:table-cell t-small">{p.phase || "—"}</td>
                     <td><Progress value={p.progress ?? 0} showValue tone="auto" overdue={overdue} label={`${p.code} progress`} /></td>
@@ -291,6 +299,47 @@ function ProjectProgress({ rows, today }: { rows: any[]; today: string }) {
           </table>
         </div>
       ) : <div className="px-4 py-3 text-muted t-small">No active projects.</div>}
+    </Panel>
+  );
+}
+
+function DepartmentWorkload({ rows }: { rows: any[] }) {
+  return (
+    <Panel title="Department workload" subtitle="Next 14 days: open tasks and estimated hours left against each department's capacity" pad={false}
+      actions={<Link to="/employees" className="t-small underline">People</Link>}>
+      {rows.length ? (
+        <div className="overflow-x-auto">
+          <table className="ds">
+            <thead><tr><th>Department</th><th className="text-right">People</th><th className="text-right">Open tasks</th>
+              <th className="text-right">Due soon</th><th className="text-right">Overdue</th>
+              <th className="text-right whitespace-nowrap">Hours left / capacity</th><th className="w-[220px]">Planned load</th></tr></thead>
+            <tbody>
+              {rows.map((r) => {
+                const pct = r.load_pct; const known = pct != null; const over = known && pct > 100; const near = known && !over && pct > 80;
+                return (
+                  <tr key={r.department}>
+                    <td className="font-medium whitespace-nowrap">{r.department}</td>
+                    <td className="text-right num">{r.people}</td>
+                    <td className="text-right num">{r.active_tasks}</td>
+                    <td className="text-right num">{r.upcoming_deadlines}</td>
+                    <td className={cx("text-right num", r.overdue > 0 && "text-danger font-semibold")}>{r.overdue}</td>
+                    <td className="text-right num whitespace-nowrap">{r.estimated_remaining_hours} h <span className="text-muted">/ {r.capacity_hours} h</span></td>
+                    <td>
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 h-2 bg-surface-2 rounded-full overflow-hidden min-w-[60px]" role="progressbar" aria-valuemin={0} aria-valuemax={100}
+                          aria-valuenow={known ? Math.min(100, pct) : undefined} aria-label={`${r.department} planned load`}>
+                          <div className={cx("h-full rounded-full", over ? "bg-danger" : near ? "bg-warn" : "bg-primary")} style={{ width: `${Math.min(100, known ? pct : 0)}%` }} />
+                        </div>
+                        <span className={cx("t-small num w-11 text-right shrink-0", over ? "text-danger font-semibold" : near ? "text-warn font-medium" : "text-muted")}>{known ? `${pct}%` : "—"}</span>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : <div className="px-4 py-3 text-muted t-small">No departments with assigned work.</div>}
     </Panel>
   );
 }

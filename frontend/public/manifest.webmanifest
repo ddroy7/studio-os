@@ -1,3 +1,3 @@
-{ "name": "Dialogue Studio OS", "short_name": "DS OS", "start_url": "/", "display": "standalone",
+{ "name": "Studio OS", "short_name": "Studio OS", "start_url": "/", "display": "standalone",
   "background_color": "#ffffff", "theme_color": "#1f1f1f",
   "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] }

@@ -110,17 +110,24 @@ export default function Projects() {
 }
 
 /**
- * Grid card. The API stores `cover_image` as a path but exposes no endpoint that serves it,
- * so cards always use a neutral monochrome placeholder (code initials + building icon) — never a stock photo.
+ * Grid card. Shows the project's own cover photo when one is stored (served by /api/projects/{id}/cover);
+ * otherwise a neutral monochrome placeholder (code initials + building icon) — never a stock photo.
  */
 function ProjectCard({ p, late }: { p: any; late: boolean }) {
   return (
     <Link to={`/projects/${p.id}`} className="group h-full flex flex-col border border-line rounded-sm bg-bg hover:border-line-strong hover:bg-surface/40">
+      {p.cover_url ? (
+        <div className="relative h-36 bg-surface-2 border-b border-line overflow-hidden" aria-hidden>
+          <img src={p.cover_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+          <span className="absolute left-2.5 top-2 font-mono text-[12px] bg-bg/90 px-1.5 py-0.5 rounded-sm">{p.code}</span>
+        </div>
+      ) : (
       <div className="relative h-24 bg-surface-2 border-b border-line flex items-center justify-center overflow-hidden" aria-hidden>
         <Building2 size={64} strokeWidth={1} className="absolute right-3 bottom-[-8px] text-line-strong" />
         <span className="text-[28px] font-semibold tracking-tight text-muted">{initials(p.name)}</span>
         <span className="absolute left-3 top-2.5 font-mono text-[12px] text-muted">{p.code}</span>
       </div>
+      )}
       <div className="p-4 flex flex-col gap-3 flex-1">
         <div className="space-y-1">
           <div className="flex items-start justify-between gap-2">

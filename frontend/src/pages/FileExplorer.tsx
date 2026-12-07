@@ -42,8 +42,8 @@ export default function FileExplorer() {
   const [permTarget, setPermTarget] = useState<{ rootId: number; relPath: string; name: string } | null>(null);
   const [requestFor, setRequestFor] = useState<any>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; row: any; returnFocus?: HTMLElement | null } | null>(null);
-  const [mode, setMode] = useStoredState<Mode>("dsos.files.view", "list", (v) => v === "list" || v === "grid");
-  const [treeW, setTreeW, treeLim] = useStoredWidth("dsos.files.treeWidth", 260, 190, 460);
+  const [mode, setMode] = useStoredState<Mode>("studioos.files.view", "list", (v) => v === "list" || v === "grid");
+  const [treeW, setTreeW, treeLim] = useStoredWidth("studioos.files.treeWidth", 260, 190, 460);
   const [filter, setFilter] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "name", dir: 1 });
 
@@ -429,7 +429,7 @@ function TreeLink({ icon, label, active, onClick, count }: { icon: ReactNode; la
 }
 
 function ProjectsGroup({ projects, activeId, onOpen }: { projects: any[]; activeId: number | null; onOpen: (id: number) => void }) {
-  const [open, setOpen] = useStoredState<boolean>("dsos.files.projectsOpen", false, (v) => typeof v === "boolean");
+  const [open, setOpen] = useStoredState<boolean>("studioos.files.projectsOpen", false, (v) => typeof v === "boolean");
   const isOpen = open || activeId != null;
   return (
     <div className="mb-4">

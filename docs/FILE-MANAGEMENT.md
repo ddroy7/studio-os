@@ -1,6 +1,6 @@
 # File management
 
-Dialogue Studio OS **indexes** the office's existing project folders. It does not become the storage: drawings, models and documents stay exactly where they are, and the application never modifies, moves, renames or deletes them.
+Studio OS **indexes** the office's existing project folders. It does not become the storage: drawings, models and documents stay exactly where they are, and the application never modifies, moves, renames or deletes them.
 
 ## 1. Approved storage roots only
 
@@ -74,7 +74,7 @@ After each scan, `storage/matcher.py` proposes a project for each **top-level fo
 | Alias (≥4 chars) appears in the folder name | 0.82 |
 | Text similarity ≥ 60 % | similarity × 0.85 |
 
-The best rule wins; the reason is stored as a plain-English explanation (e.g. "Exact match with project alias 'Cozy Bean'", with "(inside '2025')" for year folders). Status becomes `suggested` if confidence ≥ 0.5, else `pending`. The mapping list also warns when the suggested project is already mapped to another folder.
+The best rule wins; the reason is stored as a plain-English explanation (e.g. "Exact match with project alias 'Riverside Library'", with "(inside '2025')" for year folders). Status becomes `suggested` if confidence ≥ 0.5, else `pending`. The mapping list also warns when the suggested project is already mapped to another folder.
 
 **Suggestions never take effect on their own.** An administrator (`storage.manage`) must:
 

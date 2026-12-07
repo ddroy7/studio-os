@@ -29,7 +29,7 @@ def pdf(path: Path, title: str, lines: list[str], drawing: bool = False) -> None
     doc.set_font("Helvetica", "B", 16)
     doc.cell(0, 10, title, new_x="LMARGIN", new_y="NEXT")
     doc.set_font("Helvetica", "", 10)
-    doc.cell(0, 6, "DEMONSTRATION FILE - fictional content generated for Dialogue Studio OS testing", new_x="LMARGIN", new_y="NEXT")
+    doc.cell(0, 6, "DEMONSTRATION FILE - fictional content generated for Studio OS testing", new_x="LMARGIN", new_y="NEXT")
     doc.ln(4)
     for ln in lines:
         doc.multi_cell(0, 6, ln, new_x="LMARGIN", new_y="NEXT")
@@ -43,7 +43,7 @@ def pdf(path: Path, title: str, lines: list[str], drawing: bool = False) -> None
         doc.rect(300, 230, 100, 50)
         doc.set_xy(302, 232)
         doc.set_font("Helvetica", "", 8)
-        doc.multi_cell(96, 5, f"DIALOGUE STUDIO (DEMO)\n{title}\nScale 1:100\nNot for construction")
+        doc.multi_cell(96, 5, f"STUDIO OS (DEMO)\n{title}\nScale 1:100\nNot for construction")
     path.parent.mkdir(parents=True, exist_ok=True)
     doc.output(str(path))
 
@@ -88,7 +88,7 @@ def ifc(path: Path) -> None:
     text(path, """ISO-10303-21;
 HEADER;
 FILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');
-FILE_NAME('demo.ifc','2026-01-01T00:00:00',('Dialogue Studio OS demo'),('DEMO'),'','','');
+FILE_NAME('demo.ifc','2026-01-01T00:00:00',('Studio OS demo'),('DEMO'),'','','');
 FILE_SCHEMA(('IFC4'));
 ENDSEC;
 DATA;
@@ -113,13 +113,13 @@ def main() -> None:
     pdf(demo / "03_Concept" / "Concept_Presentation_R01.pdf", "Concept presentation R01", ["Massing option A and B (demo)."])
     pdf(demo / "03_Concept" / "Concept_Presentation_R02.pdf", "Concept presentation R02", ["Option B developed (demo)."])
     png(demo / "03_Concept" / "Massing_Sketch.png", "massing sketch", (232, 230, 224))
-    dxf(demo / "04_Design_Development" / "DS26D04-AR-A101-Ground_Floor_Plan.dxf")
+    dxf(demo / "04_Design_Development" / "PRJ26D04-AR-A101-Ground_Floor_Plan.dxf")
     ifc(demo / "04_Design_Development" / "DEMO_Residential_Model.ifc")
     for rev in ("R01", "R02"):
-        pdf(demo / "05_Working_Drawings" / f"DS26D04-AR-A101-{rev}.pdf", f"A101 Ground floor plan {rev}",
+        pdf(demo / "05_Working_Drawings" / f"PRJ26D04-AR-A101-{rev}.pdf", f"A101 Ground floor plan {rev}",
             [f"Revision {rev}. Demonstration drawing."], drawing=True)
-    pdf(demo / "05_Working_Drawings" / "DS26D04-AR-A201-R01.pdf", "A201 Front elevation R01", ["Demonstration drawing."], drawing=True)
-    pdf(demo / "05_Working_Drawings" / "DS26D04-AR-A301-R01.pdf", "A301 Section A-A R01", ["Demonstration drawing."], drawing=True)
+    pdf(demo / "05_Working_Drawings" / "PRJ26D04-AR-A201-R01.pdf", "A201 Front elevation R01", ["Demonstration drawing."], drawing=True)
+    pdf(demo / "05_Working_Drawings" / "PRJ26D04-AR-A301-R01.pdf", "A301 Section A-A R01", ["Demonstration drawing."], drawing=True)
     png(demo / "06_3D_Visualization" / "Exterior_View_01.png", "exterior render placeholder", (210, 210, 205))
     pdf(demo / "07_Structural_MEP" / "Structural_Coordination_Notes.pdf", "Structural coordination notes", ["Column grid confirmed (demo)."])
     xlsx(demo / "08_BOQ" / "BOQ_Draft.xlsx", [["item_code", "description", "unit", "quantity", "estimated_rate"],
@@ -131,14 +131,14 @@ def main() -> None:
     png(demo / "11_Photography" / "Progress_Photo_01.png", "progress photo")
     text(demo / "99_Archive" / "README.txt", "Archive folder (demo).\n")
 
-    # Folders for publicly documented projects: placeholder notes only (no project imagery is copied).
-    for folder, name in [("2023_Kolpotoru", "Kolpotoru"), ("2025_The_Cozy_Bean", "The Cozy Bean"),
-                         ("2026_Dhaka_Club_Competition", "Dhaka Club Limited Architectural Design Competition")]:
+    # Fictional archive projects: placeholder notes only.
+    for folder, name in [("2023_DEMO_Riverside_Library", "DEMO Riverside Library"), ("2025_DEMO_Cafe_Interior", "DEMO Cafe Interior"),
+                         ("2026_DEMO_Housing_Competition", "DEMO Housing Competition Entry")]:
         text(P / folder / "README_DEMO.txt",
              f"{name}\nDemo placeholder folder. Real project files are not included in this repository.\n")
-    pdf(P / "2025_The_Cozy_Bean" / "Interior_Layout_DEMO_R01.pdf", "The Cozy Bean - demo layout placeholder",
+    pdf(P / "2025_DEMO_Cafe_Interior" / "Interior_Layout_DEMO_R01.pdf", "DEMO Cafe Interior - demo layout placeholder",
         ["Placeholder document for demonstrating file indexing. Not an actual project drawing."])
-    text(P / "2026_Dhaka_Club_Competition" / "Brief_Checklist_DEMO.txt", "Competition checklist placeholder (demo).\n")
+    text(P / "2026_DEMO_Housing_Competition" / "Brief_Checklist_DEMO.txt", "Competition checklist placeholder (demo).\n")
     # Unicode / Bangla filename support
     text(P / "DEMO_Residential_Project" / "01_Client_Brief" / "ক্লায়েন্ট_নোট.txt", "বাংলা ফাইলের নাম পরীক্ষা (ডেমো)\n")
     # A folder that should not auto-match any project

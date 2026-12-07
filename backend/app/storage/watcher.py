@@ -18,7 +18,7 @@ from ..models import StorageRoot
 from .paths import is_ignored
 from .scanner import queue_scan, root_available, scan_root
 
-log = logging.getLogger("dsos.watcher")
+log = logging.getLogger("studioos.watcher")
 
 try:
     from watchdog.events import FileSystemEventHandler
@@ -162,7 +162,7 @@ class WatchManager:
         if self._thread and self._thread.is_alive():
             return
         self._stop.clear()
-        self._thread = threading.Thread(target=self._loop, name="dsos-watch", daemon=True)
+        self._thread = threading.Thread(target=self._loop, name="studioos-watch", daemon=True)
         self._thread.start()
 
     def stop(self) -> None:

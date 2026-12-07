@@ -31,7 +31,7 @@ def password_problems(password: str, username: str = "") -> list[str]:
         problems.append("Password must be at least 10 characters.")
     if username and username.lower() in password.lower():
         problems.append("Password must not contain the username.")
-    if password.lower() in {"password123", "dialogue123", "admin12345", "1234567890", "qwertyuiop"}:
+    if password.lower() in {"password123", "studio12345", "admin12345", "1234567890", "qwertyuiop"}:
         problems.append("Password is too common.")
     classes = sum([any(c.islower() for c in password), any(c.isupper() for c in password),
                    any(c.isdigit() for c in password), any(not c.isalnum() for c in password)])

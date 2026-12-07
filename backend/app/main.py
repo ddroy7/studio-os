@@ -13,16 +13,16 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import APP_NAME, APP_VERSION, bundle_root, get_settings
 
-log = logging.getLogger("dsos")
+log = logging.getLogger("studioos")
 
 
 def _setup_logging() -> None:
     s = get_settings()
-    root = logging.getLogger("dsos")
+    root = logging.getLogger("studioos")
     if root.handlers:
         return
     root.setLevel(logging.INFO)
-    h = RotatingFileHandler(s.logs_dir / "dsos.log", maxBytes=5_000_000, backupCount=5, encoding="utf-8")
+    h = RotatingFileHandler(s.logs_dir / "studioos.log", maxBytes=5_000_000, backupCount=5, encoding="utf-8")
     h.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
     root.addHandler(h)
 

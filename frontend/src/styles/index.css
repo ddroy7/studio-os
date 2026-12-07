@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 /* ------------------------------------------------------------------
-   Dialogue Studio OS design tokens.
-   Branding verification is pending (see docs/BRAND-GUIDELINES.md), so
+   Studio OS design tokens.
+   The template ships neutral (see docs/BRANDING.md), so
    the interface uses a neutral black-and-white architectural palette.
    Brand colours set in Settings override --ds-primary / --ds-accent.
    ------------------------------------------------------------------ */

@@ -46,8 +46,8 @@ class Api:
 
     def ws(self):
         """Open the live-update websocket with this user's session cookie (as a browser would)."""
-        tok = self.c.cookies.get("dsos_session")
-        return self.c.websocket_connect("/api/ws", headers={"cookie": f"dsos_session={tok}"} if tok else {})
+        tok = self.c.cookies.get("studioos_session")
+        return self.c.websocket_connect("/api/ws", headers={"cookie": f"studioos_session={tok}"} if tok else {})
 
     def get(self, path, **kw):
         return self.c.get("/api" + path, **kw)
@@ -85,7 +85,7 @@ class Env:
 
 
 def _fresh_app(data_dir: Path):
-    os.environ["DSOS_DATA_DIR"] = str(data_dir)
+    os.environ["STUDIOOS_DATA_DIR"] = str(data_dir)
     from app import config, db
     from app.security.auth import login_limiter
 

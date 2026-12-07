@@ -38,7 +38,7 @@ export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
     } catch {
       /* ignore */
     }
-    if (res.status === 401 && !path.includes("/auth/")) window.dispatchEvent(new Event("dsos:unauthorized"));
+    if (res.status === 401 && !path.includes("/auth/")) window.dispatchEvent(new Event("studioos:unauthorized"));
     throw new ApiError(res.status, detail);
   }
   const ct = res.headers.get("content-type") ?? "";

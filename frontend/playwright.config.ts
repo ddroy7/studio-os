@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 // Every run uses a brand-new, throwaway data folder: real office data is never touched.
-const dataDir = process.env.DSOS_E2E_DATA ?? mkdtempSync(join(tmpdir(), "dsos-e2e-"));
-const py = process.env.DSOS_PYTHON ?? (process.platform === "win32" ? "..\\.venv\\Scripts\\python.exe" : "../.venv/bin/python");
+const dataDir = process.env.STUDIOOS_E2E_DATA ?? mkdtempSync(join(tmpdir(), "studioos-e2e-"));
+const py = process.env.STUDIOOS_PYTHON ?? (process.platform === "win32" ? "..\\.venv\\Scripts\\python.exe" : "../.venv/bin/python");
 const port = 8791;
 
 export default defineConfig({
@@ -21,6 +21,6 @@ export default defineConfig({
     url: `http://127.0.0.1:${port}/api/health`,
     reuseExistingServer: false,
     timeout: 60_000,
-    env: { DSOS_DATA_DIR: dataDir },
+    env: { STUDIOOS_DATA_DIR: dataDir },
   },
 });

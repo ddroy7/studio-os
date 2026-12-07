@@ -117,7 +117,7 @@ def _file(menv, name_part: str) -> dict:
 
 def test_07_assign_task_and_authorize_files(menv):
     a = menv.admin
-    f = _file(menv, "DS26D04-AR-A101-R02")
+    f = _file(menv, "PRJ26D04-AR-A101-R02")
     S["file"] = f["id"]
     S["secret_file"] = _file(menv, "Fee_Notes_CONFIDENTIAL")["id"]
     t = a.ok("post", "/tasks", {"project_id": S["project"], "title": "Update ground floor plan", "assignee_ids": [S["emp1"]["id"]],
@@ -137,7 +137,7 @@ def test_08_employee_sees_only_authorized(menv):
     assert e1.get(f"/projects/{S['other_project']}").status_code in (403, 404)
     files = e1.ok("get", "/files")
     names = {f["name"] for f in files}
-    assert "DS26D04-AR-A101-R02.pdf" in names
+    assert "PRJ26D04-AR-A101-R02.pdf" in names
     assert "Fee_Notes_CONFIDENTIAL.txt" not in names
     # the outsider (not on the project) sees neither
     out = Api(menv.app, "test.out", S["out"]["pw"])
@@ -186,7 +186,7 @@ def test_12_architect_requests_revision(menv):
 def test_13_employee_submits_revised_file(menv):
     e1 = S["e1"]
     content = b"%PDF-1.4\n% revised ground floor plan R03\n%%EOF\n"
-    up = e1.ok("post", f"/files/{S['file']}/versions", files={"file": ("DS26D04-AR-A101-R03.pdf", io.BytesIO(content), "application/pdf")},
+    up = e1.ok("post", f"/files/{S['file']}/versions", files={"file": ("PRJ26D04-AR-A101-R03.pdf", io.BytesIO(content), "application/pdf")},
                data={"note": "Stair widened", "label": "R03"})
     S["v2"] = up["id"]
     r = e1.ok("post", f"/tasks/{S['task']}/submit", {"comments": "Revised", "file_id": S["file"], "file_version_id": up["id"]})
@@ -224,7 +224,7 @@ def test_15_admin_generates_transmittal(menv):
     d = a.ok("get", f"/transmittals/{tid}")
     assert d["status"] == "issued" and d["delivered_at"] and d["delivery_method"] == "hand_delivery"
     # issued snapshot is a separate read-only copy in application storage
-    snaps = list((menv.data_dir / "issued-documents").rglob("DS26D04-AR-A101-R02.pdf"))
+    snaps = list((menv.data_dir / "issued-documents").rglob("PRJ26D04-AR-A101-R02.pdf"))
     assert snaps and not os.access(snaps[0], os.W_OK)
 
 

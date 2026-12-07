@@ -85,6 +85,7 @@ class SetupAdmin(In):
 class SetupIn(In):
     install_mode: str  # demo|server
     admin: SetupAdmin
+    company_name: str = ""  # optional; can be changed later in Settings -> Company & branding
     backup_dir: str = ""
     project_folders: list[str] = []
     lan_enabled: bool = False
@@ -131,6 +132,8 @@ def setup_complete(body: SetupIn, request: Request, response: Response, db: Sess
         db.add(StorageRoot(name=os.path.basename(path.rstrip("\\/")) or path, path=path,
                            kind="network" if path.startswith("\\\\") else "local",
                            use_watchdog=not path.startswith("\\\\")))
+    if body.company_name.strip():
+        set_setting(db, "company_name", body.company_name.strip()[:120])
     set_setting(db, "install_mode", body.install_mode)
     set_setting(db, "setup_complete", True)
     audit(db, user.id, "setup.complete", "system", None, f"First-run setup ({body.install_mode})", ip=client_ip(request))

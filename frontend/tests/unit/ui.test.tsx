@@ -134,7 +134,7 @@ describe("navigation structure (v0.1.1)", () => {
 
 describe("density preference", () => {
   it("defaults to comfortable and applies to the document", () => {
-    localStorage.removeItem("dsos.density");
+    localStorage.removeItem("studioos.density");
     expect(readDensity()).toBe("comfortable");
     applyDensity("compact");
     expect(document.documentElement.dataset.density).toBe("compact");

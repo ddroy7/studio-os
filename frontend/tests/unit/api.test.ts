@@ -31,7 +31,7 @@ describe("api client", () => {
   it("broadcasts an unauthorized event on 401 outside auth endpoints", async () => {
     mockFetch(401, { detail: "Not authenticated" });
     const seen = vi.fn();
-    window.addEventListener("dsos:unauthorized", seen);
+    window.addEventListener("studioos:unauthorized", seen);
     await api("/projects").catch(() => null);
     expect(seen).toHaveBeenCalled();
   });

@@ -27,7 +27,7 @@
 | Messaging | `messaging/hub.py`, `api/chat.py` | In-process WebSocket hub |
 | Reports | `reports/builder.py`, `reports/pdf.py` | Permission-filtered report data; PDF via fpdf2 |
 | Frontend | `frontend/` | React SPA built to `frontend/dist`, served by the backend |
-| Launcher | `packaging/launcher/dsos_launcher.py` | Tk control panel (+ optional tray icon) that drives the server via its CLI |
+| Launcher | `packaging/launcher/studioos_launcher.py` | Tk control panel (+ optional tray icon) that drives the server via its CLI |
 
 ## Startup sequence
 
@@ -42,7 +42,7 @@
 ```
 request ─► security_headers middleware ─► router ─► dependency current_principal / require(...)
            (adds headers to response)               │
-                                                    ├─ resolve_session(cookie dsos_session)
+                                                    ├─ resolve_session(cookie studioos_session)
                                                     ├─ CSRF check for non-GET/HEAD/OPTIONS
                                                     ├─ must_change_password gate
                                                     └─ permission check (require / require_any)
@@ -56,7 +56,7 @@ request ─► security_headers middleware ─► router ─► dependency curre
 
 ## Authentication, sessions and CSRF
 
-* Login (`POST /api/auth/login`) verifies the Argon2id hash, rehashes if parameters changed, and creates a `sessions` row. The random token (32 bytes, URL-safe) is sent once as cookie `dsos_session` (`HttpOnly`, `SameSite=Strict`, `Path=/`, `Secure` when TLS is configured, max-age = `session_hours`); only its **SHA-256** is stored.
+* Login (`POST /api/auth/login`) verifies the Argon2id hash, rehashes if parameters changed, and creates a `sessions` row. The random token (32 bytes, URL-safe) is sent once as cookie `studioos_session` (`HttpOnly`, `SameSite=Strict`, `Path=/`, `Secure` when TLS is configured, max-age = `session_hours`); only its **SHA-256** is stored.
 * Each session has its own random CSRF token, returned in the login/`/auth/me` payload. The SPA sends it as header `X-CSRF-Token` on every unsafe request; the server compares in constant time.
 * Sessions expire after `session_hours` (default 12), can be revoked individually (user), all-but-current (password change), or all (role change, deactivation, admin password reset, admin "revoke sessions").
 * `last_seen_at` is updated at most once per minute.
@@ -107,8 +107,8 @@ Without a build, `/` returns a JSON note asking to run `npm run build`. OpenAPI 
 
 ## Packaging
 
-PyInstaller one-folder build (`packaging/pyinstaller/dsos.spec`) with two executables sharing one folder: `DialogueStudioOS-Server` (bundles `frontend/dist`, `backend/migrations`, `alembic.ini`, `demo-storage`, `docs`, optional `brand/`) and `DialogueStudioOS` (launcher). In a frozen build `bundle_root()` is the PyInstaller extraction directory; data goes to the data directory described in [../README.md](../README.md#6-data-locations).
+PyInstaller one-folder build (`packaging/pyinstaller/studioos.spec`) with two executables sharing one folder: `StudioOS-Server` (bundles `frontend/dist`, `backend/migrations`, `alembic.ini`, `demo-storage`, `docs`, optional `brand/`) and `StudioOS` (launcher). In a frozen build `bundle_root()` is the PyInstaller extraction directory; data goes to the data directory described in [../README.md](../README.md#6-data-locations).
 
 ## Logging
 
-`<data>/logs/dsos.log`, rotating 5 MB × 5 files, INFO level (logger `dsos`, plus `dsos.scanner`, `dsos.watcher`, `dsos.scheduler`, `dsos.ws`, `dsos.bootstrap`). Uvicorn runs at `warning` level. Logs contain paths and scan statistics, not passwords or message bodies.
+`<data>/logs/studioos.log`, rotating 5 MB × 5 files, INFO level (logger `studioos`, plus `studioos.scanner`, `studioos.watcher`, `studioos.scheduler`, `studioos.ws`, `studioos.bootstrap`). Uvicorn runs at `warning` level. Logs contain paths and scan statistics, not passwords or message bodies.

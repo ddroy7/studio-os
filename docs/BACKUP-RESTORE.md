@@ -16,7 +16,7 @@
 `services/backup.py:create_backup()`:
 
 1. Copies the live database with the **SQLite online backup API** — consistent even while the server is running and users are working (WAL mode).
-2. Writes `dsos-<kind>-<YYYYmmdd-HHMMSS>-<random>.sqlite3` into the backup folder (`backup_dir` in `config.json`, default `<data>/backups`).
+2. Writes `studioos-<kind>-<YYYYmmdd-HHMMSS>-<random>.sqlite3` into the backup folder (`backup_dir` in `config.json`, default `<data>/backups`).
 3. Runs `PRAGMA integrity_check` on the copy and computes its SHA-256.
 4. Records a `backup_records` row: status `verified` (check ok) or `failed`. On failure, users with `backup.manage` get a critical notification.
 
@@ -25,7 +25,7 @@
 | `manual` | *Backup and Restore → Create backup*, `scripts/backup.sh`/`.bat`, `--backup` CLI, control panel *Back up now* |
 | `scheduled` | Daily scheduler (default on, 02:00 office time; only while the server runs); the newest `keep` (default 14) are kept, older scheduled backup **files are deleted** and rows marked `deleted`. Manual and other kinds are never rotated. |
 | `pre_restore` | Automatically before a live restore (`pre_demo_removal` is used before *Remove demo data*) |
-| `pre_update` | Automatically by the migration step when the schema revision changes (file only, not listed in the UI; name `dsos-pre_update-<rev>-<timestamp>.sqlite3`) |
+| `pre_update` | Automatically by the migration step when the schema revision changes (file only, not listed in the UI; name `studioos-pre_update-<rev>-<timestamp>.sqlite3`) |
 
 Settings (*Settings → Backup*): `daily_enabled`, `daily_time` (HH:MM), `keep`.
 
@@ -61,16 +61,16 @@ After a live restore:
 
 If the server will not start, an administrator can restore manually — **only with explicit authorization and after copying the current data folder somewhere safe**:
 
-1. Stop the server (control panel / `scripts/stop.sh`). Make sure no `DialogueStudioOS-Server` process is running.
+1. Stop the server (control panel / `scripts/stop.sh`). Make sure no `StudioOS-Server` process is running.
 2. Copy the entire current data folder to a safe place.
 3. Check the backup (if the `sqlite3` tool is available): `sqlite3 backup.sqlite3 "PRAGMA integrity_check"` should print `ok`; compare `Get-FileHash`/`sha256sum` with the recorded SHA-256 if available.
-4. Delete `dsos.sqlite3-wal` and `dsos.sqlite3-shm` from `<data>/database/` **only after** step 2, then copy the backup file to `<data>/database/dsos.sqlite3`.
+4. Delete `studioos.sqlite3-wal` and `studioos.sqlite3-shm` from `<data>/database/` **only after** step 2, then copy the backup file to `<data>/database/studioos.sqlite3`.
 5. Start the server; migrations run automatically if needed.
 
 ## Moving to a new server PC
 
 1. On the old PC: create and verify a backup; stop the server.
-2. Copy the whole data folder (database, configuration, uploads, issued-documents, backups) to the new PC's data location (`%ProgramData%\DialogueStudioOS` for the installer).
+2. Copy the whole data folder (database, configuration, uploads, issued-documents, backups) to the new PC's data location (`%ProgramData%\StudioOS` for the installer).
 3. Install the same or newer version on the new PC; start it.
 4. In Storage Management, update each location's path if drive letters/UNC names differ, then scan.
 
@@ -79,7 +79,7 @@ If the server will not start, an administrator can restore manually — **only w
 ```bash
 scripts/backup.sh                           # macOS/Linux source install
 scripts\backup.bat                          # Windows source install
-DialogueStudioOS-Server.exe --backup        # packaged
+StudioOS-Server.exe --backup        # packaged
 ```
 
 Prints `verified: <path> sha256=<hash>` and exits 0, or exits 2 on failure. Safe while the server is running.

@@ -48,7 +48,7 @@ export default function Messenger() {
   const [searchQ, setSearchQ] = useState("");
   const [dmOpen, setDmOpen] = useState(false);
   const [groupOpen, setGroupOpen] = useState(false);
-  const [sideW, setSideW, sideLim] = useStoredWidth("dsos.messenger.sidebarWidth", 300, 240, 460);
+  const [sideW, setSideW, sideLim] = useStoredWidth("studioos.messenger.sidebarWidth", 300, 240, 460);
   const channels = useQuery({ queryKey: ["chat-channels"], queryFn: () => get<any[]>("/chat/channels") });
   const results = useQuery({ queryKey: ["chat-search", searchQ], queryFn: () => get<any[]>(`/chat/search${qs({ q: searchQ })}`), enabled: searchQ.length >= 2 });
   useLiveEvent("message", () => qc.invalidateQueries({ queryKey: ["chat-channels"] }));

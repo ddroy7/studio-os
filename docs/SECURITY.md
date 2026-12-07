@@ -25,7 +25,7 @@ Failed logins for existing accounts are written to the audit log with the IP. Wr
 
 ## Sessions
 
-* Server-side sessions; cookie `dsos_session` holds a random 256-bit token; the database stores only its SHA-256.
+* Server-side sessions; cookie `studioos_session` holds a random 256-bit token; the database stores only its SHA-256.
 * Cookie flags: `HttpOnly`, `SameSite=Strict`, `Path=/`, `Secure` when TLS is configured.
 * Lifetime `session_hours` (default 12). Expired, revoked or deactivated-user sessions are rejected.
 * Revocation: logout; per-session revoke on the Account page; all other sessions on password change; all sessions on role change, deactivation, admin password reset or "revoke sessions".
@@ -112,7 +112,7 @@ The code contains no keystroke logging, screen capture, webcam/microphone use, l
 |---|---|
 | 1 | Not externally audited; LAN deployment not tested in a real office. |
 | 2 | Builds are not code-signed. |
-| 3 | Data at rest is not encrypted. Anyone with access to the data folder or backups (database, uploads, snapshots, messages) can read it. The Windows installer grants *Users: Modify* on `%ProgramData%\DialogueStudioOS`, so every local Windows account on the server PC has that access. |
+| 3 | Data at rest is not encrypted. Anyone with access to the data folder or backups (database, uploads, snapshots, messages) can read it. The Windows installer grants *Users: Modify* on `%ProgramData%\StudioOS`, so every local Windows account on the server PC has that access. |
 | 4 | The login rate limiter is in memory; restarting the server resets it (the account lockout persists). |
 | 5 | HTTP by default; on a LAN without TLS, traffic (including passwords) is unencrypted on the office network. |
 | 6 | `employees.view_all` is not enforced; the employee directory (non-private fields) is visible to all signed-in users. |

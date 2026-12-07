@@ -1,4 +1,15 @@
-# Test report — Dialogue Studio OS
+# Test report — Studio OS
+
+## 0.2.0 (neutral template) — 2026-12-06
+
+| Suite | Passed | Failed |
+|---|---:|---:|
+| Backend pytest (incl. 5 new template tests: public branding, company name at setup and in settings, cover photo upload/serve/remove and permissions, department workload) | 51 | 0 |
+| Frontend type check | ✓ | 0 |
+| Frontend unit (Vitest) | 26 | 0 |
+| End-to-end (Playwright; setup wizard now requires and shows the company name) | 6 | 0 |
+
+Visual check: 13 screens re-captured at 1440×900 from a fresh demo instance named "Example Studio" (`docs/screenshots/`); no errors on page, no horizontal overflow. Earlier screenshots that showed a specific company were removed.
 
 ## 0.1.1 (UI/UX refinement) — 2026-12-06
 
@@ -9,7 +20,7 @@
 | Frontend unit (Vitest; 16 new design-system/navigation tests) | 26 | 0 |
 | End-to-end (Playwright; new sidebar/density test) | 6 | 0 |
 
-Visual check: 13 key screens captured as administrator and employee at 1440×900 (`docs/screenshots/ui-after/`) and re-captured at 1366×768, 1920×1080 and 2560×1440 — no error screens and no horizontal page overflow at any size. The Windows installer for 0.1.1 is built and install-tested by the same CI workflow as 0.1.0 (GitHub-hosted runner, not an office PC). LAN access was not tested.
+Visual check: 13 key screens captured as administrator and employee at 1440×900 (screenshots since replaced) and re-captured at 1366×768, 1920×1080 and 2560×1440 — no error screens and no horizontal page overflow at any size. The Windows installer for 0.1.1 is built and install-tested by the same CI workflow as 0.1.0 (GitHub-hosted runner, not an office PC). LAN access was not tested.
 
 ## 0.1.0
 
@@ -24,7 +35,7 @@ All tests use throwaway data folders and a synthetic copy of `demo-storage/`. No
 | Frontend type check | `cd frontend && npm run typecheck` | ✓ | 0 | — |
 | Frontend unit (Vitest) | `cd frontend && npm test` | 10 | 0 | 0 |
 | End-to-end in Chromium (Playwright) | `cd frontend && npm run e2e` | 5 | 0 | 0 |
-| Packaged server smoke test (PyInstaller, **macOS build**) | `DialogueStudioOS-Server --version`, start, `/api/health`, `/api/setup/status`, SPA served | ✓ | 0 | — |
+| Packaged server smoke test (PyInstaller, **macOS build**) | `StudioOS-Server --version`, start, `/api/health`, `/api/setup/status`, SPA served | ✓ | 0 | — |
 
 The one pytest warning is a Starlette deprecation notice about `httpx` in its TestClient; it does not affect results.
 
@@ -83,7 +94,7 @@ First-run setup wizard (server mode, localhost) → admin sees System modules �
 
 ## Manual verification performed
 
-- Local launch at `http://127.0.0.1:8780` in demonstration mode. 23 pages captured as an administrator, an employee and a project architect (`docs/screenshots/`), with no client-side error screens.
+- Local launch at `http://127.0.0.1:8780` in demonstration mode. 23 pages captured as an administrator, an employee and a project architect (screenshots since replaced), with no client-side error screens.
 - Page agents exercised every endpoint they use with `curl` as Super Admin, Administrator, Project Manager and Employee demo accounts.
 
 ## Not tested — stated plainly

@@ -16,7 +16,7 @@ from ..config import get_settings
 from ..db import get_db
 from ..models import Permission, RolePermission, User, UserPermission, UserSession, utcnow
 
-SESSION_COOKIE = "dsos_session"
+SESSION_COOKIE = "studioos_session"
 CSRF_HEADER = "x-csrf-token"
 PASSWORD_CHANGE_ALLOWED = {"/api/auth/me", "/api/auth/password", "/api/auth/logout", "/api/auth/sessions", "/api/meta", "/api/notifications"}
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}

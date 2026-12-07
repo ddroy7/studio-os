@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from fastapi import APIRouter
+from fastapi import APIRouter, File, UploadFile
 from sqlalchemy import func, or_, select
 
 from ..models import (AuditLog, Client, Consultant, Project, ProjectAlias, ProjectConsultant, ProjectFolderMapping,
@@ -35,7 +35,7 @@ def meta(p: Principal = Depends(current_principal)):
 
 
 def next_code(db: Session, year: int | None = None) -> str:
-    fmt = get_setting(db, "project_code_format") or "DS-{year}-{seq:03d}"
+    fmt = get_setting(db, "project_code_format") or "PRJ-{year}-{seq:03d}"
     year = year or office_today(db).year
     seq = 1
     while True:
@@ -55,7 +55,81 @@ def project_summary(db: Session, pr: Project, p: Principal) -> dict:
     d["open_tasks"] = db.execute(open_q).scalar()
     d["overdue_tasks"] = db.execute(open_q.where(Task.deadline < office_today(db))).scalar()
     d["my_role"] = project_role(db, p, pr.id)
+    d["cover_url"] = f"/api/projects/{pr.id}/cover?v={pr.cover_image}" if pr.cover_image else ""
     return d
+
+
+def cover_path(pr: Project):
+    """Cover photos live in <data>/project-covers; only the bare file name is stored on the project."""
+    from pathlib import Path
+
+    from ..config import get_settings
+
+    if not pr.cover_image:
+        return None
+    f = get_settings().data_dir / "project-covers" / Path(pr.cover_image).name
+    return f if f.is_file() else None
+
+
+@router.get("/projects/{pid}/cover")
+def project_cover(pid: int, p: Principal = Depends(current_principal), db: Session = Depends(get_db)):
+    from fastapi import Response
+
+    pr = ensure_project_view(db, p, pid)
+    f = cover_path(pr)
+    if f is None:
+        raise HTTPException(404, "No cover image")
+    return Response(f.read_bytes(), media_type="image/jpeg",
+                    headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"})
+
+
+@router.post("/projects/{pid}/cover")
+async def upload_project_cover(pid: int, request: Request, file: UploadFile = File(...), p: Principal = Depends(current_principal),
+                               db: Session = Depends(get_db)):
+    """Set the project's cover photo. Re-encoded as JPEG (max 1600 px, metadata dropped); originals are not kept."""
+    import io
+    import secrets
+
+    from PIL import Image
+
+    from ..config import get_settings
+
+    pr = ensure_project_manage(db, p, pid)
+    if not (file.filename or "").lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+        raise HTTPException(422, "Cover photo must be JPG, PNG or WebP")
+    data = await file.read(10 * 1024 * 1024 + 1)
+    if len(data) > 10 * 1024 * 1024:
+        raise HTTPException(413, "Cover photo must be under 10 MB")
+    try:
+        img = Image.open(io.BytesIO(data))
+        img.load()
+    except Exception:
+        raise HTTPException(422, "Not a valid image")
+    img = img.convert("RGB")
+    img.thumbnail((1600, 1600))
+    folder = get_settings().data_dir / "project-covers"
+    folder.mkdir(parents=True, exist_ok=True)
+    old = cover_path(pr)
+    name = f"project-{pr.id}-{secrets.token_hex(4)}.jpg"
+    img.save(folder / name, "JPEG", quality=85, optimize=True)
+    pr.cover_image = name
+    if old is not None and old.name != name:
+        old.unlink(missing_ok=True)
+    audit(db, p.id, "project.cover", "project", pr.id, f"Cover photo updated for {pr.code}", ip=client_ip(request))
+    db.commit()
+    return {"ok": True, "cover_url": f"/api/projects/{pr.id}/cover?v={name}"}
+
+
+@router.delete("/projects/{pid}/cover")
+def delete_project_cover(pid: int, request: Request, p: Principal = Depends(current_principal), db: Session = Depends(get_db)):
+    pr = ensure_project_manage(db, p, pid)
+    old = cover_path(pr)
+    pr.cover_image = ""
+    if old is not None:
+        old.unlink(missing_ok=True)
+    audit(db, p.id, "project.cover", "project", pr.id, f"Cover photo removed for {pr.code}", ip=client_ip(request))
+    db.commit()
+    return {"ok": True}
 
 
 @router.get("/projects")

@@ -15,9 +15,9 @@ def test_demo_load_use_and_remove(env):
     projects = a.ok("get", "/projects")
     items = projects["items"] if isinstance(projects, dict) else projects
     names = {p["name"] for p in items}
-    assert any("Kolpotoru" in n for n in names) and any("Cozy Bean" in n for n in names)
+    assert any("Riverside Library" in n for n in names) and any("Cafe Interior" in n for n in names)
     demo = [p for p in items if p.get("is_demo")]
-    assert demo and all(p["code"].startswith("DS-") and "D0" in p["code"] for p in demo)
+    assert demo and all(p["code"].startswith("PRJ-") and "D0" in p["code"] for p in demo)
     # demo credentials are random, stored only in a private file, never default values
     creds = json.loads((env.data_dir / "configuration" / "demo-credentials.json").read_text())
     assert len({c["password"] for c in creds}) == len(creds)

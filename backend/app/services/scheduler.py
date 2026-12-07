@@ -11,7 +11,7 @@ from ..db import session_scope
 from ..models import FileTransfer, Task, TaskAssignee, TransferRecipient, utcnow
 from .common import get_setting, notify, office_today, office_tz, set_setting
 
-log = logging.getLogger("dsos.scheduler")
+log = logging.getLogger("studioos.scheduler")
 
 
 def run_deadline_checks() -> int:
@@ -85,7 +85,7 @@ class Scheduler:
         if self._t and self._t.is_alive():
             return
         self._stop.clear()
-        self._t = threading.Thread(target=self._loop, daemon=True, name="dsos-scheduler")
+        self._t = threading.Thread(target=self._loop, daemon=True, name="studioos-scheduler")
         self._t.start()
 
     def stop(self) -> None:

@@ -14,7 +14,7 @@ For the packaged Windows installer see [WINDOWS-INSTALLATION.md](WINDOWS-INSTALL
 ## macOS / Linux
 
 ```bash
-cd dialogue-studio-os
+cd studio-os
 scripts/setup.sh          # venv, pip install, npm ci + build (if npm found), migrations
 scripts/start.sh          # background server; prints status JSON
 ```
@@ -36,18 +36,18 @@ scripts\start.bat
 
 ## Choosing the data folder
 
-Default for source installs: `<repo>/.data`. To keep data elsewhere set `DSOS_DATA_DIR` before every script call:
+Default for source installs: `<repo>/.data`. To keep data elsewhere set `STUDIOOS_DATA_DIR` before every script call:
 
 ```bash
-export DSOS_DATA_DIR=/srv/dsos-data
+export STUDIOOS_DATA_DIR=/srv/studioos-data
 scripts/start.sh
 ```
 
-On Windows source installs, the `.bat` scripts (except `stop.bat`) do not set `DSOS_DATA_DIR`; set it in the environment if you need a non-default location, and set it consistently for all scripts.
+On Windows source installs, the `.bat` scripts (except `stop.bat`) do not set `STUDIOOS_DATA_DIR`; set it in the environment if you need a non-default location, and set it consistently for all scripts.
 
 ## Server command line
 
-Run from `backend/` with the venv Python (`../.venv/bin/python -m app.server ...`) or use the packaged `DialogueStudioOS-Server.exe`:
+Run from `backend/` with the venv Python (`../.venv/bin/python -m app.server ...`) or use the packaged `StudioOS-Server.exe`:
 
 | Flag | Effect | Exit code |
 |---|---|---|
@@ -76,8 +76,8 @@ In demo mode the generated demo account passwords are written to `<data>/configu
 
 ## Upgrading
 
-Replace the code (or run the new installer), then run `--migrate-only` (the installer does this automatically) or simply start the server. If the existing database is at an older schema revision, a backup named `dsos-pre_update-<rev>-<timestamp>.sqlite3` is written to the backup folder and checked with `PRAGMA integrity_check` **before** Alembic upgrades; if the check fails the migration is aborted. As of version 0.1.1 there is still only one schema revision (`0001`), so the upgrade path has not yet been exercised with a real second revision.
+Replace the code (or run the new installer), then run `--migrate-only` (the installer does this automatically) or simply start the server. If the existing database is at an older schema revision, a backup named `studioos-pre_update-<rev>-<timestamp>.sqlite3` is written to the backup folder and checked with `PRAGMA integrity_check` **before** Alembic upgrades; if the check fails the migration is aborted. As of version 0.1.1 there is still only one schema revision (`0001`), so the upgrade path has not yet been exercised with a real second revision.
 
 ## Uninstalling a source install
 
-Stop the server and delete the repository folder. The data folder (`.data` or `DSOS_DATA_DIR`) is separate; delete it only after confirming you have a backup you can restore. Registered project folders are never touched by the application.
+Stop the server and delete the repository folder. The data folder (`.data` or `STUDIOOS_DATA_DIR`) is separate; delete it only after confirming you have a backup you can restore. Registered project folders are never touched by the application.

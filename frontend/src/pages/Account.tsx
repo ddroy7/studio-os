@@ -15,7 +15,7 @@ const NOTIF_KINDS: { key: string; label: string }[] = [
   { key: "upcoming_deadline", label: "Upcoming deadline reminders" },
   { key: "file_transfer_ack", label: "File transfer acknowledgements" },
 ];
-const THEME_KEY = "dsos-theme-pref";
+const THEME_KEY = "studioos-theme-pref";
 
 export default function Account() {
   const { me } = useAuth();

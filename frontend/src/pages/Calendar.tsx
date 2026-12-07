@@ -38,7 +38,7 @@ type View = "month" | "week" | "agenda";
 const evDay = (e: Ev) => e.date ?? (e.start ? isoDay(e.start) : "");
 const evKey = (e: Ev) => `${e.type}-${e.id}`;
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const VIEW_KEY = "dsos.calendar.view";
+const VIEW_KEY = "studioos.calendar.view";
 
 /** Task status state for an event (drives icon + colour + text, never colour alone). */
 function taskState(e: Ev, today: string): { tone?: "danger" | "warn" | "ok"; label?: string } {

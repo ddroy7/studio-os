@@ -62,7 +62,7 @@ def create_backup(db: Session, kind: str = "manual", user_id: int | None = None)
     s = get_settings()
     dest_dir = s.backup_dir
     dest_dir.mkdir(parents=True, exist_ok=True)
-    name = f"dsos-{kind}-{datetime.now():%Y%m%d-%H%M%S}-{secrets.token_hex(3)}.sqlite3"
+    name = f"studioos-{kind}-{datetime.now():%Y%m%d-%H%M%S}-{secrets.token_hex(3)}.sqlite3"
     dest = dest_dir / name
     rec = BackupRecord(kind=kind, path=str(dest), created_by=user_id)
     try:
@@ -132,7 +132,7 @@ def test_restore_isolated(rec: BackupRecord) -> dict:
     ok, msg = verify(rec)
     if not ok:
         return {"ok": False, "message": msg}
-    tmp = Path(tempfile.mkdtemp(prefix="dsos-restore-test-", dir=get_settings().tmp_dir))
+    tmp = Path(tempfile.mkdtemp(prefix="studioos-restore-test-", dir=get_settings().tmp_dir))
     try:
         target = tmp / "restored.sqlite3"
         shutil.copy2(rec.path, target)

@@ -1,4 +1,4 @@
-"""Frozen entry point for DialogueStudioOS-Server(.exe)."""
+"""Frozen entry point for StudioOS-Server(.exe)."""
 import multiprocessing
 import sys
 

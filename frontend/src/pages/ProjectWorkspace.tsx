@@ -1,8 +1,34 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
-import { get } from "../services/api";
-import { ErrorBox, Page, PageHeader, Progress, Spinner, Status, Tabs, sentence, cx } from "../components/ui";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ImagePlus } from "lucide-react";
+import { api, errMsg, get, upload } from "../services/api";
+import { Button, ErrorBox, Page, PageHeader, Progress, Spinner, Status, Tabs, sentence, cx, toast } from "../components/ui";
+
+/** Upload or remove the project's cover photo (project managers and administrators). */
+function CoverControl({ p }: { p: any }) {
+  const input = useRef<HTMLInputElement>(null);
+  const qc = useQueryClient();
+  const done = (msg: string) => { toast.ok(msg); qc.invalidateQueries({ queryKey: ["project", p.id] }); qc.invalidateQueries({ queryKey: ["projects"] }); };
+  const pick = async (f: File | undefined) => {
+    if (!f) return;
+    const fd = new FormData();
+    fd.append("file", f);
+    try { await upload(`/projects/${p.id}/cover`, fd); done("Cover photo updated"); } catch (e) { toast.error(errMsg(e)); }
+    if (input.current) input.current.value = "";
+  };
+  const remove = async () => {
+    try { await api(`/projects/${p.id}/cover`, { method: "DELETE" }); done("Cover photo removed"); } catch (e) { toast.error(errMsg(e)); }
+  };
+  return (
+    <div className="flex gap-2">
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label="Choose cover photo"
+        onChange={(e) => pick(e.target.files?.[0])} />
+      <Button icon={<ImagePlus size={16} aria-hidden />} onClick={() => input.current?.click()}>{p.cover_url ? "Change cover photo" : "Add cover photo"}</Button>
+      {p.cover_url && <Button variant="ghost" onClick={remove}>Remove</Button>}
+    </div>
+  );
+}
 import { OriginBadge } from "./project/shared";
 import { OverviewTab, type TabProps } from "./project/OverviewTab";
 import { TeamTab, TasksTab, TimelineTab } from "./project/TeamTasksTimeline";
@@ -74,7 +100,8 @@ export default function ProjectWorkspace() {
     <>
       <PageHeader
         crumbs={[{ label: "Projects", to: "/projects" }, { label: p.code }]}
-        title={<span className="flex items-center gap-2 flex-wrap">{p.name} <Status value={p.status} /> <OriginBadge origin={p.data_origin} source={p.source} /></span>}
+        actions={p.can_manage ? <CoverControl p={p} /> : undefined}
+        title={<span className="flex items-center gap-2 flex-wrap">{p.cover_url && <img src={p.cover_url} alt="" className="h-12 w-[72px] object-cover rounded-sm border border-line mr-1" />}{p.name} <Status value={p.status} /> <OriginBadge origin={p.data_origin} source={p.source} /></span>}
         subtitle={<span className="flex gap-x-4 gap-y-1 flex-wrap items-center">
           <span className="font-mono">{p.code}</span>
           <span>{sentence(p.project_type)}</span>

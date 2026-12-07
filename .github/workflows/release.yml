@@ -36,14 +36,14 @@ jobs:
           npm test
           npm run build
       - name: PyInstaller
-        run: pyinstaller packaging/pyinstaller/dsos.spec --noconfirm --distpath dist --workpath build
+        run: pyinstaller packaging/pyinstaller/studioos.spec --noconfirm --distpath dist --workpath build
       - name: Inno Setup installer
         shell: pwsh
         run: |
           if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) { choco install innosetup -y --no-progress }
           $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
           if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
-          & $iscc "/DAppVersion=${{ steps.v.outputs.version }}" packaging\windows\DialogueStudioOS.iss
+          & $iscc "/DAppVersion=${{ steps.v.outputs.version }}" packaging\windows\StudioOS.iss
       - name: Portable ZIP and checksums
         run: python packaging/build_release.py --version ${{ steps.v.outputs.version }}
       - name: Install test (silent install, migrate, start, health check, uninstall keeps data)
@@ -54,19 +54,19 @@ jobs:
           function Dump {
             Write-Host "---- server stdout ----"; Get-Content server-out.txt -ErrorAction SilentlyContinue
             Write-Host "---- server stderr ----"; Get-Content server-err.txt -ErrorAction SilentlyContinue
-            Write-Host "---- app logs ----"; Get-ChildItem "$env:ProgramData\DialogueStudioOS\logs" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 80 }
+            Write-Host "---- app logs ----"; Get-ChildItem "$env:ProgramData\StudioOS\logs" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 80 }
             Write-Host "---- netstat 8780 ----"; netstat -ano | Select-String ":8780"
           }
-          $p = Start-Process dist\release\DialogueStudioOS-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/LOG=install.log" -PassThru
+          $p = Start-Process dist\release\StudioOS-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/LOG=install.log" -PassThru
           if (-not $p.WaitForExit(300000)) { throw "installer did not finish in 5 minutes" }
           Write-Host "installer exit code $($p.ExitCode)"
           if ($p.ExitCode -ne 0) { Get-Content install.log -Tail 60; throw "installer failed" }
-          $app = "${env:ProgramFiles}\DialogueStudioOS"
-          if (-not (Test-Path "$app\DialogueStudioOS-Server.exe")) { throw "server exe missing" }
-          $v = Start-Process "$app\DialogueStudioOS-Server.exe" -ArgumentList "--version" -NoNewWindow -PassThru -RedirectStandardOutput version.txt
+          $app = "${env:ProgramFiles}\StudioOS"
+          if (-not (Test-Path "$app\StudioOS-Server.exe")) { throw "server exe missing" }
+          $v = Start-Process "$app\StudioOS-Server.exe" -ArgumentList "--version" -NoNewWindow -PassThru -RedirectStandardOutput version.txt
           if (-not $v.WaitForExit(60000)) { throw "--version did not exit" }
           Write-Host "version: $(Get-Content version.txt)"
-          $srv = Start-Process "$app\DialogueStudioOS-Server.exe" -PassThru -NoNewWindow -RedirectStandardOutput server-out.txt -RedirectStandardError server-err.txt
+          $srv = Start-Process "$app\StudioOS-Server.exe" -PassThru -NoNewWindow -RedirectStandardOutput server-out.txt -RedirectStandardError server-err.txt
           $ok = $false
           for ($i = 0; $i -lt 60; $i++) {
             Start-Sleep 2
@@ -82,9 +82,9 @@ jobs:
           Start-Sleep 2
           $u = Start-Process "$app\unins000.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -PassThru
           if (-not $u.WaitForExit(300000)) { throw "uninstaller did not finish" }
-          for ($i = 0; $i -lt 30 -and (Test-Path "$app\DialogueStudioOS-Server.exe"); $i++) { Start-Sleep 2 }
-          if (Test-Path "$app\DialogueStudioOS-Server.exe") { throw "program files not removed by uninstaller" }
-          if (-not (Test-Path "$env:ProgramData\DialogueStudioOS\database")) { throw "uninstall must preserve data" }
+          for ($i = 0; $i -lt 30 -and (Test-Path "$app\StudioOS-Server.exe"); $i++) { Start-Sleep 2 }
+          if (Test-Path "$app\StudioOS-Server.exe") { throw "program files not removed by uninstaller" }
+          if (-not (Test-Path "$env:ProgramData\StudioOS\database")) { throw "uninstall must preserve data" }
           "Automated CI install test passed (GitHub-hosted Windows runner, not an office PC)." | Tee-Object install-test.txt
       - uses: actions/upload-artifact@v4
         if: always()
@@ -108,6 +108,6 @@ jobs:
           $sums = Get-Content dist\release\SHA256SUMS.txt -Raw
           ($notes -replace '\{\{VERSION\}\}', '${{ steps.v.outputs.version }}') + "`n## SHA-256 checksums`n`n``````text`n$sums``````" | Set-Content release-notes.md -Encoding utf8
           gh release create "${{ github.ref_name }}" `
-            dist/release/DialogueStudioOS-Setup.exe dist/release/DialogueStudioOS-Portable.zip `
+            dist/release/StudioOS-Setup.exe dist/release/StudioOS-Portable.zip `
             dist/release/SHA256SUMS.txt dist/release/INSTALLATION-WINDOWS.md `
-            --title "Dialogue Studio OS ${{ steps.v.outputs.version }} (pilot)" --prerelease --notes-file release-notes.md
+            --title "Studio OS ${{ steps.v.outputs.version }} (pilot)" --prerelease --notes-file release-notes.md

@@ -1,6 +1,6 @@
 # Database schema
 
-SQLite database at `<data>/database/dsos.sqlite3` (or `database_path` in `config.json`). Source of truth: `backend/app/models/*.py` and `backend/migrations/versions/0001_initial_schema.py` (68 tables + the FTS5 table `search_index`).
+SQLite database at `<data>/database/studioos.sqlite3` (or `database_path` in `config.json`). Source of truth: `backend/app/models/*.py` and `backend/migrations/versions/0001_initial_schema.py` (68 tables + the FTS5 table `search_index`).
 
 ## Engine settings
 
@@ -19,7 +19,7 @@ Conventions: integer primary key `id`; timestamps are **naive UTC** (`DateTime` 
 
 * Alembic, script location `backend/migrations`, `render_as_batch=True` (SQLite-safe ALTERs). The URL comes from the app configuration (`alembic.ini` leaves it empty).
 * Current head: `0001` (initial schema). The FTS5 table is created by raw SQL in the migration and excluded from autogenerate comparisons.
-* Migration runs automatically at server start and with `--migrate-only` (installer). If the database already exists at an older revision, `bootstrap.migrate()` first writes `dsos-pre_update-<old rev>-<timestamp>.sqlite3` to the backup folder using the SQLite online backup API, runs `PRAGMA integrity_check` on it and **aborts the migration** if it is not `ok`. This pre-update backup is a file only; it is not listed in `backup_records`.
+* Migration runs automatically at server start and with `--migrate-only` (installer). If the database already exists at an older revision, `bootstrap.migrate()` first writes `studioos-pre_update-<old rev>-<timestamp>.sqlite3` to the backup folder using the SQLite online backup API, runs `PRAGMA integrity_check` on it and **aborts the migration** if it is not `ok`. This pre-update backup is a file only; it is not listed in `backup_records`.
 * At 0.1.0 no second revision exists, so the upgrade path is implemented but not yet exercised.
 
 ## Identity, access and administration (`models/core.py`)

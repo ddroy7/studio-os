@@ -1,10 +1,10 @@
 """Assemble release artifacts after PyInstaller (and, on Windows, Inno Setup) have run.
 
-    python packaging/build_release.py --version 0.1.1
+    python packaging/build_release.py --version 0.2.0
 
 Produces in dist/release/:
-  DialogueStudioOS-Portable.zip   (the PyInstaller folder + portable.flag → data stays next to the exe)
-  DialogueStudioOS-Setup.exe      (copied from dist/installer if it was built)
+  StudioOS-Portable.zip   (the PyInstaller folder + portable.flag → data stays next to the exe)
+  StudioOS-Setup.exe      (copied from dist/installer if it was built)
   SHA256SUMS.txt
 """
 from __future__ import annotations
@@ -31,24 +31,24 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--version", required=True)
     args = ap.parse_args()
-    app_dir = DIST / "DialogueStudioOS"
+    app_dir = DIST / "StudioOS"
     if not app_dir.is_dir():
-        raise SystemExit("dist/DialogueStudioOS not found — run PyInstaller first")
+        raise SystemExit("dist/StudioOS not found — run PyInstaller first")
     out = DIST / "release"
     out.mkdir(parents=True, exist_ok=True)
-    portable = out / "DialogueStudioOS-Portable.zip"
+    portable = out / "StudioOS-Portable.zip"
     with zipfile.ZipFile(portable, "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(app_dir.rglob("*")):
             if f.is_file():
-                z.write(f, Path("DialogueStudioOS") / f.relative_to(app_dir))
-        z.writestr("DialogueStudioOS/portable.flag", "Data is stored in the 'data' folder next to this file.\n")
-        z.writestr("DialogueStudioOS/README-PORTABLE.txt",
-                   f"Dialogue Studio OS {args.version} — portable testing build\n\n"
+                z.write(f, Path("StudioOS") / f.relative_to(app_dir))
+        z.writestr("StudioOS/portable.flag", "Data is stored in the 'data' folder next to this file.\n")
+        z.writestr("StudioOS/README-PORTABLE.txt",
+                   f"Studio OS {args.version} — portable testing build\n\n"
                    "1. Extract this folder anywhere you can write (not Program Files).\n"
-                   "2. Run DialogueStudioOS.exe and click 'Open Dialogue Studio OS'.\n"
+                   "2. Run StudioOS.exe and click 'Open Studio OS'.\n"
                    "3. Data is kept in the 'data' subfolder. Copy that folder to keep it.\n"
                    "Windows SmartScreen may warn because this build is not code-signed; see docs/WINDOWS-INSTALLATION.md.\n")
-    setup = DIST / "installer" / "DialogueStudioOS-Setup.exe"
+    setup = DIST / "installer" / "StudioOS-Setup.exe"
     files = [portable]
     if setup.exists():
         shutil.copy2(setup, out / setup.name)

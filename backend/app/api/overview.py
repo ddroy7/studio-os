@@ -46,6 +46,7 @@ def workload_rows(db: Session, project_id: int | None = None, user_id: int | Non
         cap = (e.weekly_capacity_hours if e else 40) or 40
         weeks = max(1.0, (horizon - today).days / 7)
         rows.append({"user": user_brief(db, u.id), "projects": list(projects), "active_tasks": len(tasks),
+                     "department": (e.department.name if e and getattr(e, "department", None) else ""),
                      "estimated_remaining_hours": round(remaining, 1),
                      "upcoming_deadlines": sum(1 for t in tasks if t.deadline and today <= t.deadline <= horizon),
                      "overdue": sum(1 for t in tasks if t.deadline and t.deadline < today),
@@ -53,6 +54,29 @@ def workload_rows(db: Session, project_id: int | None = None, user_id: int | Non
                      "load_pct": round(100 * remaining / (cap * weeks), 0) if cap else None})
     rows.sort(key=lambda r: -(r["load_pct"] or 0))
     return rows
+
+
+def department_workload(rows: list[dict]) -> list[dict]:
+    """Planning totals per department (sum of the per-person planning rows). Not a performance measure."""
+    agg: dict[str, dict] = {}
+    for r in rows:
+        name = r.get("department")
+        if not name:
+            continue
+        a = agg.setdefault(name, {"department": name, "people": 0, "active_tasks": 0, "overdue": 0, "upcoming_deadlines": 0,
+                                  "estimated_remaining_hours": 0.0, "capacity_hours": 0.0})
+        a["people"] += 1
+        for k in ("active_tasks", "overdue", "upcoming_deadlines"):
+            a[k] += r.get(k) or 0
+        a["estimated_remaining_hours"] += r.get("estimated_remaining_hours") or 0
+        a["capacity_hours"] += r.get("capacity_hours") or 0
+    out = []
+    for a in agg.values():
+        a["estimated_remaining_hours"] = round(a["estimated_remaining_hours"], 1)
+        a["load_pct"] = round(100 * a["estimated_remaining_hours"] / a["capacity_hours"]) if a["capacity_hours"] else None
+        out.append(a)
+    out.sort(key=lambda a: -(a["load_pct"] or 0))
+    return out
 
 
 @router.get("/dashboard/admin")
@@ -109,8 +133,10 @@ def admin_dashboard(project_id: int | None = None, p: Principal = Depends(requir
         total = db.execute(select(func.count(Task.id)).where(Task.project_id == pr.id, Task.status != "cancelled")).scalar()
         done = db.execute(select(func.count(Task.id)).where(Task.project_id == pr.id, Task.status.in_(["completed", "approved"]))).scalar()
         progress.append({"id": pr.id, "code": pr.code, "name": pr.name, "status": pr.status, "progress": pr.progress,
+                         "cover_url": f"/api/projects/{pr.id}/cover?v={pr.cover_image}" if pr.cover_image else "", "location": pr.location,
                          "tasks_total": total, "tasks_done": done, "phase": pr.current_phase,
                          "target_date": pr.target_date.isoformat() if pr.target_date else None})
+    wl = workload_rows(db, project_id=project_id)
     return {
         "today": today.isoformat(),
         "counts": {"employees_total": emp_total, "employees_active": emp_active, "present_today": present,
@@ -123,7 +149,8 @@ def admin_dashboard(project_id: int | None = None, p: Principal = Depends(requir
         "client_meetings": [{"id": m.id, "title": m.title, "starts_at": m.starts_at.isoformat() + "Z"} for m in meetings if m.kind == "client"][:6],
         "site_visits": [{"id": m.id, "title": m.title, "starts_at": m.starts_at.isoformat() + "Z"} for m in meetings if m.kind == "site_visit"][:6],
         "project_progress": progress,
-        "workload": workload_rows(db, project_id=project_id),
+        "workload": wl,
+        "department_workload": department_workload(wl),
     }
 
 
@@ -302,7 +329,9 @@ def nav_counts(p: Principal = Depends(current_principal), db: Session = Depends(
     my_open = db.execute(select(func.count(Task.id)).where(Task.id.in_(mine_ids),
                                                           Task.status.in_(["todo", "in_progress", "blocked", "revision_required"]))).scalar() or 0
     appr = approvals(p, db)
-    pending_approvals = sum(len(v) for v in appr.values() if isinstance(v, list))
+    # Timesheet entries are grouped per person on the Approvals page, so count people, not entries.
+    pending_approvals = sum(len(v) for k, v in appr.items() if isinstance(v, list) and k != "timesheets")
+    pending_approvals += len({e["user_id"] for e in appr.get("timesheets", [])})
     rq = select(TransferRecipient.transfer_id).where(TransferRecipient.user_id == p.id, TransferRecipient.acknowledged_at.is_(None),
                                                      TransferRecipient.archived.is_(False))
     transfers = db.execute(select(func.count(FileTransfer.id)).where(FileTransfer.id.in_(rq), FileTransfer.status == "sent",
